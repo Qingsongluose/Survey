@@ -1,0 +1,1110 @@
+{
+  "schema_version": "1.1",
+  "topic": "Vision Transformers for Image Recognition",
+  "config": {
+    "max_depth": 3,
+    "branch_width": 3,
+    "node_budget": 8,
+    "max_cross_links_per_node": 2
+  },
+  "root_ids": [
+    "2010.11929v2",
+    "2012.09958v1",
+    "2107.06263v3"
+  ],
+  "anchor_ids": [
+    "2403.18361v2",
+    "2312.02116v3",
+    "2112.10762v2",
+    "2306.06635v1",
+    "2207.03041v1",
+    "2303.00750v1",
+    "2106.12378v1",
+    "2110.03921v2",
+    "2211.05187v1",
+    "2010.11929v2",
+    "2308.13494v1",
+    "2204.06779v1",
+    "2107.13967v3",
+    "2212.13766v2",
+    "2101.01169v5",
+    "2212.05677v5",
+    "2209.04439v1",
+    "2301.01431v1",
+    "2302.01791v1",
+    "2312.01232v2",
+    "2103.13413v1",
+    "2307.12517v1",
+    "2204.07962v1",
+    "2210.01370v1",
+    "2205.03892v2",
+    "2102.05644v1",
+    "2201.03545v2",
+    "2307.03039v2",
+    "2212.14678v1",
+    "2105.04553v2",
+    "2203.02358v1",
+    "2304.06446v2",
+    "2206.04636v3",
+    "2404.00358v1",
+    "2305.01280v1",
+    "2112.13085v1",
+    "2312.10529v1",
+    "2207.10026v1",
+    "2201.10728v1",
+    "2311.16145v1",
+    "2105.14432v2",
+    "2012.09841v3",
+    "2302.04869v1",
+    "2012.12877v2",
+    "2304.13991v1",
+    "2311.01310v2",
+    "2211.14255v1",
+    "2107.06263v3",
+    "2211.05109v1",
+    "2111.12994v2",
+    "2210.15722v1",
+    "2305.09880v3",
+    "2201.02767v2",
+    "2307.09402v1",
+    "2209.05700v1",
+    "2301.03831v1",
+    "2210.08066v2",
+    "2404.06075v1",
+    "2301.09869v2",
+    "2104.11227v1",
+    "2309.02617v1",
+    "2211.06004v1",
+    "2112.05080v2",
+    "2210.07240v1",
+    "2209.08726v2",
+    "2204.09028v1",
+    "2106.09681v2",
+    "2110.08037v1",
+    "2210.15769v1",
+    "2107.01378v4",
+    "2012.09958v1",
+    "2303.17316v1",
+    "2108.01684v1",
+    "2404.15185v1",
+    "arxiv:2604.17899",
+    "arxiv:2512.07331",
+    "arxiv:2607.14703",
+    "arxiv:2607.14711",
+    "arxiv:2603.01140",
+    "arxiv:2607.14935"
+  ],
+  "nodes": [
+    {
+      "paper_id": "2010.11929v2",
+      "title": "An Image is Worth 16x16 Words  Transformers for Image Recognition at\n  Scale",
+      "abstract": "While the Transformer architecture has become the de-facto standard for\nnatural language processing tasks, its applications to computer vision remain\nlimited. In vision, attention is either applied in conjunction with\nconvolutional networks, or used to replace certain components of convolutional\nnetworks while keeping their overall structure in place. We show that this\nreliance on CNNs is not necessary and a pure transformer applied directly to\nsequences of image patches can perform very well on image classification tasks.\nWhen pre-trained on large amounts of data and transferred to multiple mid-sized\nor small image recognition benchmarks (ImageNet, CIFAR-100, VTAB, etc.), Vision\nTransformer (ViT) attains excellent results compared to state-of-the-art\nconvolutional networks while requiring substantially fewer computational\nresources to train.",
+      "date": "2020-10-02",
+      "depth": 0,
+      "parent_id": null,
+      "root_id": "2010.11929v2",
+      "retrieval_score": 0.0,
+      "relation_score": 0.0,
+      "expansion_status": "constructed_root",
+      "limitation": "",
+      "limitation_evidence": "",
+      "queries": [],
+      "root_selection": {
+        "strategy": "mess_phase3_tree_builder",
+        "branch_name": "Data-efficient Vision Transformer Training via Inductive Bias and Locality"
+      }
+    },
+    {
+      "paper_id": "2203.02358v1",
+      "title": "ViT-P  Rethinking Data-efficient Vision Transformers from Locality",
+      "abstract": "Recent advances of Transformers have brought new trust to computer vision\ntasks. However, on small dataset, Transformers is hard to train and has lower\nperformance than convolutional neural networks. We make vision transformers as\ndata-efficient as convolutional neural networks by introducing multi-focal\nattention bias. Inspired by the attention distance in a well-trained ViT, we\nconstrain the self-attention of ViT to have multi-scale localized receptive\nfield. The size of receptive field is adaptable during training so that optimal\nconfiguration can be learned. We provide empirical evidence that proper\nconstrain of receptive field can reduce the amount of training data for vision\ntransformers. On Cifar100, our ViT-P Base model achieves the state-of-the-art\naccuracy (83.16%) trained from scratch. We also perform analysis on ImageNet to\nshow our method does not lose accuracy on large data sets.",
+      "date": "2022-03-04",
+      "depth": 1,
+      "parent_id": "2010.11929v2",
+      "root_id": "2010.11929v2",
+      "retrieval_score": 0.0,
+      "relation_score": 0.0,
+      "expansion_status": "constructed",
+      "limitation": "",
+      "limitation_evidence": "",
+      "queries": [],
+      "root_selection": {}
+    },
+    {
+      "paper_id": "2207.10026v1",
+      "title": "Locality Guidance for Improving Vision Transformers on Tiny Datasets",
+      "abstract": "While the Vision Transformer (VT) architecture is becoming trendy in computer\nvision, pure VT models perform poorly on tiny datasets. To address this issue,\nthis paper proposes the locality guidance for improving the performance of VTs\non tiny datasets. We first analyze that the local information, which is of\ngreat importance for understanding images, is hard to be learned with limited\ndata due to the high flexibility and intrinsic globality of the self-attention\nmechanism in VTs. To facilitate local information, we realize the locality\nguidance for VTs by imitating the features of an already trained convolutional\nneural network (CNN), inspired by the built-in local-to-global hierarchy of\nCNN. Under our dual-task learning paradigm, the locality guidance provided by a\nlightweight CNN trained on low-resolution images is adequate to accelerate the\nconvergence and improve the performance of VTs to a large extent. Therefore,\nour locality guidance approach is very simple and efficient, and can serve as a\nbasic performance enhancement method for VTs on tiny datasets. Extensive\nexperiments demonstrate that our method can significantly improve VTs when\ntraining from scratch on tiny datasets and is compatible with different kinds\nof VTs and datasets. For example, our proposed method can boost the performance\nof various VTs on tiny datasets (e.g., 13.07% for DeiT, 8.98% for T2T and 7.85%\nfor PVT), and enhance even stronger baseline PVTv2 by 1.86% to 79.30%, showing\nthe potential of VTs on tiny datasets. The code is available at\nhttps://github.com/lkhl/tiny-transformers.",
+      "date": "2022-07-02",
+      "depth": 2,
+      "parent_id": "2203.02358v1",
+      "root_id": "2010.11929v2",
+      "retrieval_score": 0.0,
+      "relation_score": 0.0,
+      "expansion_status": "constructed",
+      "limitation": "",
+      "limitation_evidence": "",
+      "queries": [],
+      "root_selection": {}
+    },
+    {
+      "paper_id": "2012.09958v1",
+      "title": "Toward Transformer-Based Object Detection",
+      "abstract": "Transformers have become the dominant model in natural language processing,\nowing to their ability to pretrain on massive amounts of data, then transfer to\nsmaller, more specific tasks via fine-tuning. The Vision Transformer was the\nfirst major attempt to apply a pure transformer model directly to images as\ninput, demonstrating that as compared to convolutional networks,\ntransformer-based architectures can achieve competitive results on benchmark\nclassification tasks. However, the computational complexity of the attention\noperator means that we are limited to low-resolution inputs. For more complex\ntasks such as detection or segmentation, maintaining a high input resolution is\ncrucial to ensure that models can properly identify and reflect fine details in\ntheir output. This naturally raises the question of whether or not\ntransformer-based architectures such as the Vision Transformer are capable of\nperforming tasks other than classification. In this paper, we determine that\nVision Transformers can be used as a backbone by a common detection task head\nto produce competitive COCO results. The model that we propose, ViT-FRCNN,\ndemonstrates several known properties associated with transformers, including\nlarge pretraining capacity and fast fine-tuning performance. We also\ninvestigate improvements over a standard detection backbone, including superior\nperformance on out-of-domain images, better performance on large objects, and a\nlessened reliance on non-maximum suppression. We view ViT-FRCNN as an important\nstepping stone toward a pure-transformer solution of complex vision tasks such\nas object detection.",
+      "date": "2020-12-01",
+      "depth": 0,
+      "parent_id": null,
+      "root_id": "2012.09958v1",
+      "retrieval_score": 0.0,
+      "relation_score": 0.0,
+      "expansion_status": "constructed_root",
+      "limitation": "",
+      "limitation_evidence": "",
+      "queries": [],
+      "root_selection": {
+        "strategy": "mess_phase3_tree_builder",
+        "branch_name": "Efficient Attention for High-Resolution Vision Transformers"
+      }
+    },
+    {
+      "paper_id": "2209.08726v2",
+      "title": "Axially Expanded Windows for Local-Global Interaction in Vision\n  Transformers",
+      "abstract": "Recently, Transformers have shown promising performance in various vision\ntasks. A challenging issue in Transformer design is that global self-attention\nis very expensive to compute, especially for the high-resolution vision tasks.\nLocal self-attention performs attention computation within a local region to\nimprove its efficiency, which leads to their receptive fields in a single\nattention layer are not large enough, resulting in insufficient context\nmodeling. When observing a scene, humans usually focus on a local region while\nattending to non-attentional regions at coarse granularity. Based on this\nobservation, we develop the axially expanded window self-attention mechanism\nthat performs fine-grained self-attention within the local window and\ncoarse-grained self-attention in the horizontal and vertical axes, and thus can\neffectively capturing both short- and long-range visual dependencies.",
+      "date": "2022-09-01",
+      "depth": 1,
+      "parent_id": "2012.09958v1",
+      "root_id": "2012.09958v1",
+      "retrieval_score": 0.0,
+      "relation_score": 0.0,
+      "expansion_status": "constructed",
+      "limitation": "",
+      "limitation_evidence": "",
+      "queries": [],
+      "root_selection": {}
+    },
+    {
+      "paper_id": "2305.01280v1",
+      "title": "AxWin Transformer  A Context-Aware Vision Transformer Backbone with\n  Axial Windows",
+      "abstract": "Recently Transformer has shown good performance in several vision tasks due\nto its powerful modeling capabilities. To reduce the quadratic complexity\ncaused by the attention, some outstanding work restricts attention to local\nregions or extends axial interactions. However, these methos often lack the\ninteraction of local and global information, balancing coarse and fine-grained\ninformation. To address this problem, we propose AxWin Attention, which models\ncontext information in both local windows and axial views. Based on the AxWin\nAttention, we develop a context-aware vision transformer backbone, named AxWin\nTransformer, which outperforming the state-of-the-art methods in both\nclassification and downstream segmentation and detection tasks.",
+      "date": "2023-05-02",
+      "depth": 2,
+      "parent_id": "2209.08726v2",
+      "root_id": "2012.09958v1",
+      "retrieval_score": 0.0,
+      "relation_score": 0.0,
+      "expansion_status": "constructed",
+      "limitation": "",
+      "limitation_evidence": "",
+      "queries": [],
+      "root_selection": {}
+    },
+    {
+      "paper_id": "2107.06263v3",
+      "title": "CMT  Convolutional Neural Networks Meet Vision Transformers",
+      "abstract": "Vision transformers have been successfully applied to image recognition tasks\ndue to their ability to capture long-range dependencies within an image.\nHowever, there are still gaps in both performance and computational cost\nbetween transformers and existing convolutional neural networks (CNNs). In this\npaper, we aim to address this issue and develop a network that can outperform\nnot only the canonical transformers, but also the high-performance\nconvolutional models. We propose a new transformer based hybrid network by\ntaking advantage of transformers to capture long-range dependencies, and of\nCNNs to model local features. Furthermore, we scale it to obtain a family of\nmodels, called CMTs, obtaining much better accuracy and efficiency than\nprevious convolution and transformer based models. In particular, our CMT-S\nachieves 83.5% top-1 accuracy on ImageNet, while being 14x and 2x smaller on\nFLOPs than the existing DeiT and EfficientNet, respectively. The proposed CMT-S\nalso generalizes well on CIFAR10 (99.2%), CIFAR100 (91.7%), Flowers (98.7%),\nand other challenging vision datasets such as COCO (44.3% mAP), with\nconsiderably less computational cost.",
+      "date": "2021-07-01",
+      "depth": 0,
+      "parent_id": null,
+      "root_id": "2107.06263v3",
+      "retrieval_score": 0.0,
+      "relation_score": 0.0,
+      "expansion_status": "constructed_root",
+      "limitation": "",
+      "limitation_evidence": "",
+      "queries": [],
+      "root_selection": {
+        "strategy": "mess_phase3_tree_builder",
+        "branch_name": "Hybrid CNN-Transformer Architectures with Masked Autoencoding Pretraining"
+      }
+    },
+    {
+      "paper_id": "2205.03892v2",
+      "title": "ConvMAE  Masked Convolution Meets Masked Autoencoders",
+      "abstract": "Vision Transformers (ViT) become widely-adopted architectures for various\nvision tasks. Masked auto-encoding for feature pretraining and multi-scale\nhybrid convolution-transformer architectures can further unleash the potentials\nof ViT, leading to state-of-the-art performances on image classification,\ndetection and semantic segmentation. In this paper, our ConvMAE framework\ndemonstrates that multi-scale hybrid convolution-transformer can learn more\ndiscriminative representations via the mask auto-encoding scheme. However,\ndirectly using the original masking strategy leads to the heavy computational\ncost and pretraining-finetuning discrepancy. To tackle the issue, we adopt the\nmasked convolution to prevent information leakage in the convolution blocks. A\nsimple block-wise masking strategy is proposed to ensure computational\nefficiency. We also propose to more directly supervise the multi-scale features\nof the encoder to boost multi-scale features. Based on our pretrained ConvMAE\nmodels, ConvMAE-Base improves ImageNet-1K finetuning accuracy by 1.4% compared\nwith MAE-Base. On object detection, ConvMAE-Base finetuned for only 25 epochs\nsurpasses MAE-Base fined-tuned for 100 epochs by 2.9% box AP and 2.2% mask AP\nrespectively. Code and pretrained models are available at\nhttps://github.com/Alpha-VL/ConvMAE.",
+      "date": "2022-05-08",
+      "depth": 1,
+      "parent_id": "2107.06263v3",
+      "root_id": "2107.06263v3",
+      "retrieval_score": 0.0,
+      "relation_score": 0.0,
+      "expansion_status": "constructed",
+      "limitation": "",
+      "limitation_evidence": "",
+      "queries": [],
+      "root_selection": {}
+    }
+  ],
+  "supporting_nodes": [
+    {
+      "paper_id": "2206.04636v3",
+      "title": "Spatial Entropy as an Inductive Bias for Vision Transformers",
+      "abstract": "Recent work on Vision Transformers (VTs) showed that introducing a local\ninductive bias in the VT architecture helps reducing the number of samples\nnecessary for training. However, the architecture modifications lead to a loss\nof generality of the Transformer backbone, partially contradicting the push\ntowards the development of uniform architectures, shared, e.g., by both the\nComputer Vision and the Natural Language Processing areas. In this work, we\npropose a different and complementary direction, in which a local bias is\nintroduced using an auxiliary self-supervised task, performed jointly with\nstandard supervised training. Specifically, we exploit the observation that the\nattention maps of VTs, when trained with self-supervision, can contain a\nsemantic segmentation structure which does not spontaneously emerge when\ntraining is supervised. Thus, we explicitly encourage the emergence of this\nspatial clustering as a form of training regularization. In more detail, we\nexploit the assumption that, in a given image, objects usually correspond to\nfew connected regions, and we propose a spatial formulation of the information\nentropy to quantify this object-based inductive bias. By minimizing the\nproposed spatial entropy, we include an additional self-supervised signal\nduring training. Using extensive experiments, we show that the proposed\nregularization leads to equivalent or better results than other VT proposals\nwhich include a local bias by changing the basic Transformer architecture, and\nit can drastically boost the VT final accuracy when using small-medium training\nsets. The code is available at https://github.com/helia95/SAR.",
+      "date": "2022-06-09",
+      "depth": -1,
+      "parent_id": null,
+      "root_id": "",
+      "retrieval_score": 0.0,
+      "relation_score": 0.0,
+      "expansion_status": "supporting_evidence",
+      "limitation": "",
+      "limitation_evidence": "",
+      "queries": [],
+      "root_selection": {}
+    },
+    {
+      "paper_id": "2210.07240v1",
+      "title": "How to Train Vision Transformer on Small-scale Datasets ",
+      "abstract": "Vision Transformer (ViT), a radically different architecture than\nconvolutional neural networks offers multiple advantages including design\nsimplicity, robustness and state-of-the-art performance on many vision tasks.\nHowever, in contrast to convolutional neural networks, Vision Transformer lacks\ninherent inductive biases. Therefore, successful training of such models is\nmainly attributed to pre-training on large-scale datasets such as ImageNet with\n1.2M or JFT with 300M images. This hinders the direct adaption of Vision\nTransformer for small-scale datasets. In this work, we show that\nself-supervised inductive biases can be learned directly from small-scale\ndatasets and serve as an effective weight initialization scheme for\nfine-tuning. This allows to train these models without large-scale\npre-training, changes to model architecture or loss functions. We present\nthorough experiments to successfully train monolithic and non-monolithic Vision\nTransformers on five small datasets including CIFAR10/100, CINIC10, SVHN,\nTiny-ImageNet and two fine-grained datasets: Aircraft and Cars. Our approach\nconsistently improves the performance of Vision Transformers while retaining\ntheir properties such as attention to salient regions and higher robustness.\nOur codes and pre-trained models are available at:\nhttps://github.com/hananshafi/vits-for-small-scale-datasets.",
+      "date": "2022-10-01",
+      "depth": -1,
+      "parent_id": null,
+      "root_id": "",
+      "retrieval_score": 0.0,
+      "relation_score": 0.0,
+      "expansion_status": "supporting_evidence",
+      "limitation": "",
+      "limitation_evidence": "",
+      "queries": [],
+      "root_selection": {}
+    },
+    {
+      "paper_id": "2306.06635v1",
+      "title": "2-D SSM  A General Spatial Layer for Visual Transformers",
+      "abstract": "A central objective in computer vision is to design models with appropriate\n2-D inductive bias. Desiderata for 2D inductive bias include two-dimensional\nposition awareness, dynamic spatial locality, and translation and permutation\ninvariance. To address these goals, we leverage an expressive variation of the\nmultidimensional State Space Model (SSM). Our approach introduces efficient\nparameterization, accelerated computation, and a suitable normalization scheme.\nEmpirically, we observe that incorporating our layer at the beginning of each\ntransformer block of Vision Transformers (ViT) significantly enhances\nperformance for multiple ViT backbones and across datasets. The new layer is\neffective even with a negligible amount of additional parameters and inference\ntime. Ablation studies and visualizations demonstrate that the layer has a\nstrong 2-D inductive bias. For example, vision transformers equipped with our\nlayer exhibit effective performance even without positional encoding",
+      "date": "2023-06-01",
+      "depth": -1,
+      "parent_id": null,
+      "root_id": "",
+      "retrieval_score": 0.0,
+      "relation_score": 0.0,
+      "expansion_status": "supporting_evidence",
+      "limitation": "",
+      "limitation_evidence": "",
+      "queries": [],
+      "root_selection": {}
+    },
+    {
+      "paper_id": "2103.13413v1",
+      "title": "Vision Transformers for Dense Prediction",
+      "abstract": "We introduce dense vision transformers, an architecture that leverages vision\ntransformers in place of convolutional networks as a backbone for dense\nprediction tasks. We assemble tokens from various stages of the vision\ntransformer into image-like representations at various resolutions and\nprogressively combine them into full-resolution predictions using a\nconvolutional decoder. The transformer backbone processes representations at a\nconstant and relatively high resolution and has a global receptive field at\nevery stage. These properties allow the dense vision transformer to provide\nfiner-grained and more globally coherent predictions when compared to\nfully-convolutional networks. Our experiments show that this architecture\nyields substantial improvements on dense prediction tasks, especially when a\nlarge amount of training data is available. For monocular depth estimation, we\nobserve an improvement of up to 28% in relative performance when compared to a\nstate-of-the-art fully-convolutional network. When applied to semantic\nsegmentation, dense vision transformers set a new state of the art on ADE20K\nwith 49.02% mIoU. We further show that the architecture can be fine-tuned on\nsmaller datasets such as NYUv2, KITTI, and Pascal Context where it also sets\nthe new state of the art. Our models are available at\nhttps://github.com/intel-isl/DPT.",
+      "date": "2021-03-02",
+      "depth": -1,
+      "parent_id": null,
+      "root_id": "",
+      "retrieval_score": 0.0,
+      "relation_score": 0.0,
+      "expansion_status": "supporting_evidence",
+      "limitation": "",
+      "limitation_evidence": "",
+      "queries": [],
+      "root_selection": {}
+    },
+    {
+      "paper_id": "2106.09681v2",
+      "title": "XCiT  Cross-Covariance Image Transformers",
+      "abstract": "Following their success in natural language processing, transformers have\nrecently shown much promise for computer vision. The self-attention operation\nunderlying transformers yields global interactions between all tokens ,i.e.\nwords or image patches, and enables flexible modelling of image data beyond the\nlocal interactions of convolutions. This flexibility, however, comes with a\nquadratic complexity in time and memory, hindering application to long\nsequences and high-resolution images. We propose a \"transposed\" version of\nself-attention that operates across feature channels rather than tokens, where\nthe interactions are based on the cross-covariance matrix between keys and\nqueries. The resulting cross-covariance attention (XCA) has linear complexity\nin the number of tokens, and allows efficient processing of high-resolution\nimages. Our cross-covariance image transformer (XCiT) is built upon XCA. It\ncombines the accuracy of conventional transformers with the scalability of\nconvolutional architectures. We validate the effectiveness and generality of\nXCiT by reporting excellent results on multiple vision benchmarks, including\nimage classification and self-supervised feature learning on ImageNet-1k,\nobject detection and instance segmentation on COCO, and semantic segmentation\non ADE20k.",
+      "date": "2021-06-01",
+      "depth": -1,
+      "parent_id": null,
+      "root_id": "",
+      "retrieval_score": 0.0,
+      "relation_score": 0.0,
+      "expansion_status": "supporting_evidence",
+      "limitation": "",
+      "limitation_evidence": "",
+      "queries": [],
+      "root_selection": {}
+    },
+    {
+      "paper_id": "2201.02767v2",
+      "title": "QuadTree Attention for Vision Transformers",
+      "abstract": "Transformers have been successful in many vision tasks, thanks to their\ncapability of capturing long-range dependency. However, their quadratic\ncomputational complexity poses a major obstacle for applying them to vision\ntasks requiring dense predictions, such as object detection, feature matching,\nstereo, etc. We introduce QuadTree Attention, which reduces the computational\ncomplexity from quadratic to linear. Our quadtree transformer builds token\npyramids and computes attention in a coarse-to-fine manner. At each level, the\ntop K patches with the highest attention scores are selected, such that at the\nnext level, attention is only evaluated within the relevant regions\ncorresponding to these top K patches. We demonstrate that quadtree attention\nachieves state-of-the-art performance in various vision tasks, e.g. with 4.0%\nimprovement in feature matching on ScanNet, about 50% flops reduction in stereo\nmatching, 0.4-1.5% improvement in top-1 accuracy on ImageNet classification,\n1.2-1.8% improvement on COCO object detection, and 0.7-2.4% improvement on\nsemantic segmentation over previous state-of-the-art transformers. The codes\nare available at https://github.com/Tangshitao/QuadtreeAttention.",
+      "date": "2022-01-08",
+      "depth": -1,
+      "parent_id": null,
+      "root_id": "",
+      "retrieval_score": 0.0,
+      "relation_score": 0.0,
+      "expansion_status": "supporting_evidence",
+      "limitation": "",
+      "limitation_evidence": "",
+      "queries": [],
+      "root_selection": {}
+    },
+    {
+      "paper_id": "2204.06779v1",
+      "title": "3D Shuffle-Mixer  An Efficient Context-Aware Vision Learner of\n  Transformer-MLP Paradigm for Dense Prediction in Medical Volume",
+      "abstract": "Dense prediction in medical volume provides enriched guidance for clinical\nanalysis. CNN backbones have met bottleneck due to lack of long-range\ndependencies and global context modeling power. Recent works proposed to\ncombine vision transformer with CNN, due to its strong global capture ability\nand learning capability. However, most works are limited to simply applying\npure transformer with several fatal flaws (i.e., lack of inductive bias, heavy\ncomputation and little consideration for 3D data). Therefore, designing an\nelegant and efficient vision transformer learner for dense prediction in\nmedical volume is promising and challenging. In this paper, we propose a novel\n3D Shuffle-Mixer network of a new Local Vision Transformer-MLP paradigm for\nmedical dense prediction. In our network, a local vision transformer block is\nutilized to shuffle and learn spatial context from full-view slices of\nrearranged volume, a residual axial-MLP is designed to mix and capture\nremaining volume context in a slice-aware manner, and a MLP view aggregator is\nemployed to project the learned full-view rich context to the volume feature in\na view-aware manner. Moreover, an Adaptive Scaled Enhanced Shortcut is proposed\nfor local vision transformer to enhance feature along spatial and channel\ndimensions adaptively, and a CrossMerge is proposed to skip-connects the\nmulti-scale feature appropriately in the pyramid architecture. Extensive\nexperiments demonstrate the proposed model outperforms other state-of-the-art\nmedical dense prediction methods.",
+      "date": "2022-04-01",
+      "depth": -1,
+      "parent_id": null,
+      "root_id": "",
+      "retrieval_score": 0.0,
+      "relation_score": 0.0,
+      "expansion_status": "supporting_evidence",
+      "limitation": "",
+      "limitation_evidence": "",
+      "queries": [],
+      "root_selection": {}
+    },
+    {
+      "paper_id": "2211.05109v1",
+      "title": "ViTALiTy  Unifying Low-rank and Sparse Approximation for Vision\n  Transformer Acceleration with a Linear Taylor Attention",
+      "abstract": "Vision Transformer (ViT) has emerged as a competitive alternative to\nconvolutional neural networks for various computer vision applications.\nSpecifically, ViT multi-head attention layers make it possible to embed\ninformation globally across the overall image. Nevertheless, computing and\nstoring such attention matrices incurs a quadratic cost dependency on the\nnumber of patches, limiting its achievable efficiency and scalability and\nprohibiting more extensive real-world ViT applications on resource-constrained\ndevices. Sparse attention has been shown to be a promising direction for\nimproving hardware acceleration efficiency for NLP models. However, a\nsystematic counterpart approach is still missing for accelerating ViT models.\nTo close the above gap, we propose a first-of-its-kind algorithm-hardware\ncodesigned framework, dubbed ViTALiTy, for boosting the inference efficiency of\nViTs. Unlike sparsity-based Transformer accelerators for NLP, ViTALiTy unifies\nboth low-rank and sparse components of the attention in ViTs. At the algorithm\nlevel, we approximate the dot-product softmax operation via first-order Taylor\nattention with row-mean centering as the low-rank component to linearize the\ncost of attention blocks and further boost the accuracy by incorporating a\nsparsity-based regularization. At the hardware level, we develop a dedicated\naccelerator to better leverage the resulting workload and pipeline from\nViTALiTy's linear Taylor attention which requires the execution of only the\nlow-rank component, to further boost the hardware efficiency. Extensive\nexperiments and ablation studies validate that ViTALiTy offers boosted\nend-to-end efficiency (e.g., $3\\times$ faster and $3\\times$ energy-efficient)\nunder comparable accuracy, with respect to the state-of-the-art solution.",
+      "date": "2022-11-09",
+      "depth": -1,
+      "parent_id": null,
+      "root_id": "",
+      "retrieval_score": 0.0,
+      "relation_score": 0.0,
+      "expansion_status": "supporting_evidence",
+      "limitation": "",
+      "limitation_evidence": "",
+      "queries": [],
+      "root_selection": {}
+    },
+    {
+      "paper_id": "2211.05187v1",
+      "title": "Training a Vision Transformer from scratch in less than 24 hours with 1\n  GPU",
+      "abstract": "Transformers have become central to recent advances in computer vision.\nHowever, training a vision Transformer (ViT) model from scratch can be resource\nintensive and time consuming. In this paper, we aim to explore approaches to\nreduce the training costs of ViT models. We introduce some algorithmic\nimprovements to enable training a ViT model from scratch with limited hardware\n(1 GPU) and time (24 hours) resources. First, we propose an efficient approach\nto add locality to the ViT architecture. Second, we develop a new image size\ncurriculum learning strategy, which allows to reduce the number of patches\nextracted from each image at the beginning of the training. Finally, we propose\na new variant of the popular ImageNet1k benchmark by adding hardware and time\nconstraints. We evaluate our contributions on this benchmark, and show they can\nsignificantly improve performances given the proposed training budget. We will\nshare the code in https://github.com/BorealisAI/efficient-vit-training.",
+      "date": "2022-11-09",
+      "depth": -1,
+      "parent_id": null,
+      "root_id": "",
+      "retrieval_score": 0.0,
+      "relation_score": 0.0,
+      "expansion_status": "supporting_evidence",
+      "limitation": "",
+      "limitation_evidence": "",
+      "queries": [],
+      "root_selection": {}
+    },
+    {
+      "paper_id": "2302.01791v1",
+      "title": "DilateFormer  Multi-Scale Dilated Transformer for Visual Recognition",
+      "abstract": "As a de facto solution, the vanilla Vision Transformers (ViTs) are encouraged\nto model long-range dependencies between arbitrary image patches while the\nglobal attended receptive field leads to quadratic computational cost. Another\nbranch of Vision Transformers exploits local attention inspired by CNNs, which\nonly models the interactions between patches in small neighborhoods. Although\nsuch a solution reduces the computational cost, it naturally suffers from small\nattended receptive fields, which may limit the performance. In this work, we\nexplore effective Vision Transformers to pursue a preferable trade-off between\nthe computational complexity and size of the attended receptive field. By\nanalyzing the patch interaction of global attention in ViTs, we observe two key\nproperties in the shallow layers, namely locality and sparsity, indicating the\nredundancy of global dependency modeling in shallow layers of ViTs.\nAccordingly, we propose Multi-Scale Dilated Attention (MSDA) to model local and\nsparse patch interaction within the sliding window. With a pyramid\narchitecture, we construct a Multi-Scale Dilated Transformer (DilateFormer) by\nstacking MSDA blocks at low-level stages and global multi-head self-attention\nblocks at high-level stages. Our experiment results show that our DilateFormer\nachieves state-of-the-art performance on various vision tasks. On ImageNet-1K\nclassification task, DilateFormer achieves comparable performance with 70%\nfewer FLOPs compared with existing state-of-the-art models. Our\nDilateFormer-Base achieves 85.6% top-1 accuracy on ImageNet-1K classification\ntask, 53.5% box mAP/46.1% mask mAP on COCO object detection/instance\nsegmentation task and 51.1% MS mIoU on ADE20K semantic segmentation task.",
+      "date": "2023-02-03",
+      "depth": -1,
+      "parent_id": null,
+      "root_id": "",
+      "retrieval_score": 0.0,
+      "relation_score": 0.0,
+      "expansion_status": "supporting_evidence",
+      "limitation": "",
+      "limitation_evidence": "",
+      "queries": [],
+      "root_selection": {}
+    },
+    {
+      "paper_id": "2404.15185v1",
+      "title": "PIVOT- Input-aware Path Selection for Energy-efficient ViT Inference",
+      "abstract": "The attention module in vision transformers(ViTs) performs intricate spatial\ncorrelations, contributing significantly to accuracy and delay. It is thereby\nimportant to modulate the number of attentions according to the input feature\ncomplexity for optimal delay-accuracy tradeoffs. To this end, we propose PIVOT\n- a co-optimization framework which selectively performs attention skipping\nbased on the input difficulty. For this, PIVOT employs a hardware-in-loop\nco-search to obtain optimal attention skip configurations. Evaluations on the\nZCU102 MPSoC FPGA show that PIVOT achieves 2.7x lower EDP at 0.2% accuracy\nreduction compared to LVViT-S ViT. PIVOT also achieves 1.3% and 1.8x higher\naccuracy and throughput than prior works on traditional CPUs and GPUs. The\nPIVOT project can be found at\nhttps://github.com/Intelligent-Computing-Lab-Yale/PIVOT.",
+      "date": "2024-04-01",
+      "depth": -1,
+      "parent_id": null,
+      "root_id": "",
+      "retrieval_score": 0.0,
+      "relation_score": 0.0,
+      "expansion_status": "supporting_evidence",
+      "limitation": "",
+      "limitation_evidence": "",
+      "queries": [],
+      "root_selection": {}
+    },
+    {
+      "paper_id": "2211.14255v1",
+      "title": "Degenerate Swin to Win  Plain Window-based Transformer without\n  Sophisticated Operations",
+      "abstract": "The formidable accomplishment of Transformers in natural language processing\nhas motivated the researchers in the computer vision community to build Vision\nTransformers. Compared with the Convolution Neural Networks (CNN), a Vision\nTransformer has a larger receptive field which is capable of characterizing the\nlong-range dependencies. Nevertheless, the large receptive field of Vision\nTransformer is accompanied by the huge computational cost. To boost efficiency,\nthe window-based Vision Transformers emerge. They crop an image into several\nlocal windows, and the self-attention is conducted within each window. To bring\nback the global receptive field, window-based Vision Transformers have devoted\na lot of efforts to achieving cross-window communications by developing several\nsophisticated operations. In this work, we check the necessity of the key\ndesign element of Swin Transformer, the shifted window partitioning. We\ndiscover that a simple depthwise convolution is sufficient for achieving\neffective cross-window communications. Specifically, with the existence of the\ndepthwise convolution, the shifted window configuration in Swin Transformer\ncannot lead to an additional performance improvement. Thus, we degenerate the\nSwin Transformer to a plain Window-based (Win) Transformer by discarding\nsophisticated shifted window partitioning. The proposed Win Transformer is\nconceptually simpler and easier for implementation than Swin Transformer.\nMeanwhile, our Win Transformer achieves consistently superior performance than\nSwin Transformer on multiple computer vision tasks, including image\nrecognition, semantic segmentation, and object detection.",
+      "date": "2022-11-02",
+      "depth": -1,
+      "parent_id": null,
+      "root_id": "",
+      "retrieval_score": 0.0,
+      "relation_score": 0.0,
+      "expansion_status": "supporting_evidence",
+      "limitation": "",
+      "limitation_evidence": "",
+      "queries": [],
+      "root_selection": {}
+    },
+    {
+      "paper_id": "2301.09869v2",
+      "title": "Image Super-Resolution using Efficient Striped Window Transformer",
+      "abstract": "Transformers have achieved remarkable results in single-image\nsuper-resolution (SR). However, the challenge of balancing model performance\nand complexity has hindered their application in lightweight SR (LSR). To\ntackle this challenge, we propose an efficient striped window transformer\n(ESWT). We revisit the normalization layer in the transformer and design a\nconcise and efficient transformer structure to build the ESWT. Furthermore, we\nintroduce a striped window mechanism to model long-term dependencies more\nefficiently. To fully exploit the potential of the ESWT, we propose a novel\nflexible window training strategy that can improve the performance of the ESWT\nwithout additional cost. Extensive experiments show that ESWT outperforms\nstate-of-the-art LSR transformers, and achieves a better trade-off between\nmodel performance and complexity. The ESWT requires fewer parameters, incurs\nfaster inference, smaller FLOPs, and less memory consumption, making it a\npromising solution for LSR.",
+      "date": "2023-01-02",
+      "depth": -1,
+      "parent_id": null,
+      "root_id": "",
+      "retrieval_score": 0.0,
+      "relation_score": 0.0,
+      "expansion_status": "supporting_evidence",
+      "limitation": "",
+      "limitation_evidence": "",
+      "queries": [],
+      "root_selection": {}
+    },
+    {
+      "paper_id": "arxiv:2604.17899",
+      "title": "MEDN: Motion-Emotion Feature Decoupling Network for Micro-Expression Recognition",
+      "abstract": "Unlike macro-expression, micro-expression does not follow a strictly consistent mapping rule between emotions and Action Units (AUs). As a result, some micro-expressions share identical AUs yet represent completely opposite emotional categories, making them highly visually similar. Existing microexpression recognition (MER) methods mostly rely on explicit facial motion cues (e.g., optical flow, frame differences, AU features) while ignoring implicit emotion information. To tackle this issue, this paper presents a Motion Emotion Feature Decoupling Network (MEDN) for MER. We design a dual-branch framework to separately extract motion and emotion features. In the motion branch, an AU-detection task restricts features to the explicit motion domain, and orthogonal loss is adopted to reduce motion emotion feature coupling. For implicit emotion modeling, we propose a Sparse Emotion Vision Transformer (SEVit) that sparsifies spatial tokens to highlight local temporal variations with multi-scale sparsity rates. A Collaborative Fusion Module (CoFM) is further developed to fuse disentangled motion and emotion features adaptively. Extensive experiments on three benchmark datasets validate that MEDN effectively decouples motion and emotion features and achieves superior recognition performance, offering a new perspective for enhancing recognition accuracy and generalization.",
+      "date": "2026-04-20T07:19:20Z",
+      "depth": -1,
+      "parent_id": null,
+      "root_id": "",
+      "retrieval_score": 0.0,
+      "relation_score": 0.0,
+      "expansion_status": "supporting_evidence",
+      "limitation": "",
+      "limitation_evidence": "",
+      "queries": [],
+      "root_selection": {}
+    },
+    {
+      "paper_id": "arxiv:2512.07331",
+      "title": "The Inductive Bottleneck: Data-Driven Emergence of Representational Sparsity in Vision Transformers",
+      "abstract": "Vision Transformers (ViTs) lack the hierarchical inductive biases inherent to Convolutional Neural Networks (CNNs), theoretically allowing them to maintain high-dimensional representations throughout all layers. However, recent observations suggest ViTs often spontaneously manifest a \"U-shaped\" entropy profile-compressing information in middle layers before expanding it for the final classification. In this work, we demonstrate that this \"Inductive Bottleneck\" is not an architectural artifact, but a data-dependent adaptation. By analyzing the layer-wise Effective Encoding Dimension (EED) of DINO-trained ViTs across datasets of varying compositional complexity (UC Merced, Tiny ImageNet, and CIFAR-100), we show that the depth of the bottleneck correlates strongly with the semantic abstraction required by the task. We find that while texture-heavy datasets preserve high-rank representations throughout, object-centric datasets drive the network to dampen high-frequency information in middle layers, effectively \"learning\" a bottleneck to isolate semantic features.",
+      "date": "2025-12-08T09:18:32Z",
+      "depth": -1,
+      "parent_id": null,
+      "root_id": "",
+      "retrieval_score": 0.0,
+      "relation_score": 0.0,
+      "expansion_status": "supporting_evidence",
+      "limitation": "",
+      "limitation_evidence": "",
+      "queries": [],
+      "root_selection": {}
+    },
+    {
+      "paper_id": "arxiv:2607.14703",
+      "title": "Pretraining Multiple Instance Learning Networks with Multi-Teacher Distillation from Pathology Slide Foundation Models",
+      "abstract": "Multiple instance learning (MIL) has become the main paradigm for whole-slide image (WSI) analysis in computational pathology. However, existing MIL aggregators are still typically trained from scratch for each downstream task, relying on limited slide-level labels to learn both aggregation mechanisms and downstream discriminative representations simultaneously. As a result, they often suffer from unstable optimization, overfitting, and limited transferability. Similar to pretrained ResNet and Vision Transformer models in natural image learning, MIL also requires reusable pretrained initialization. However, high-quality slide-level pretraining data remain scarce, and MIL models are usually lightweight and weakly supervised, making large-scale pretraining difficult in practice. To address this challenge, we propose a distillation-based pretraining framework for MIL, which leverages two slide-level foundation models, TITAN and CARE, as teachers to transfer their representational knowledge into a diverse set of MIL architectures. To effectively balance supervision from different teachers, we further introduce an angular dispersion normalized distillation loss. The distilled weights are then used as initialization for downstream adaptation. We conduct systematic evaluations on 15 benchmark datasets under both linear probing and full-parameter fine-tuning, and further validate its advantages in few-shot scenarios. Experimental results show that pretraining generally improves MIL aggregators over from scratch training, especially in linear-probing and few-shot settings, while maintaining the computational efficiency of lightweight MIL models. Code is available at https://github.com/fu0201/MIL_Pretrained.",
+      "date": "2026-07-16T08:04:25Z",
+      "depth": -1,
+      "parent_id": null,
+      "root_id": "",
+      "retrieval_score": 0.0,
+      "relation_score": 0.0,
+      "expansion_status": "supporting_evidence",
+      "limitation": "",
+      "limitation_evidence": "",
+      "queries": [],
+      "root_selection": {}
+    },
+    {
+      "paper_id": "arxiv:2607.14711",
+      "title": "VideoSEMA: a scalable and efficient Mamba-like attention for video understanding",
+      "abstract": "We present for video understanding (classification) a split space-time attention model, VideoSEMA, consisting of a scalable and efficient Mamba-like attention (SEMA) block in space and a softmax temporal attention in time. In each frame, SEMA attention applies a local window attention in parallel with a global averaging in a Mamba macro-architecture, which is called Mamba-like. Under certain rank conditions, we prove that the computationally cheaper split space-time attention is equivalent to full space-time attention. On benchmark K400 data sets, VideoSEMA out-performs heavier vision transformer and Mamba models. On benchmark SSv2 data, VideoSEMA leads in top-1 accuracy among models of similar parameter sizes. As image resolution scales up from standard $224^2$ to $1024^2$ on K400 and without fine-tuning, VideoSEMA degrades much more gracefully than VideoMamba in accuracy. It is promising to extend VideoSEMA to longer videos with a dilated/sparse temporal attention.",
+      "date": "2026-07-16T08:22:08Z",
+      "depth": -1,
+      "parent_id": null,
+      "root_id": "",
+      "retrieval_score": 0.0,
+      "relation_score": 0.0,
+      "expansion_status": "supporting_evidence",
+      "limitation": "",
+      "limitation_evidence": "",
+      "queries": [],
+      "root_selection": {}
+    },
+    {
+      "paper_id": "arxiv:2603.01140",
+      "title": "Teacher-Guided Causal Interventions for Image Denoising: Orthogonal Content-Noise Disentanglement in Vision Transformers",
+      "abstract": "Conventional image denoising models often inadvertently learn spurious correlations between environmental factors and noise patterns. Moreover, due to high-frequency ambiguity, they struggle to reliably distinguish subtle textures from stochastic noise, resulting in over-removed details or residual noise artifacts. We therefore revisit denoising via causal intervention, arguing that purely correlational fitting entangles intrinsic content with extrinsic noise, which directly degrades robustness under distribution shifts. Motivated by this, we propose the Teacher-Guided Causal Disentanglement Network (TCD-Net), which explicitly decomposes the generative mechanism via structured interventions on feature spaces within a Vision Transformer framework. Specifically, our method integrates three key components: (1) An Environmental Bias Adjustment (EBA) module projects features into a stable, de-centered subspace to suppress global environmental bias (de-confounding). (2) A dual-branch disentanglement head employs an orthogonality constraint to force a strict separation between content and noise representations, preventing information leakage. (3) To resolve structural ambiguity, we leverage Nano Banana Pro, Google's reasoning-guided AI image generation model, to guide a causal prior, effectively pulling content representations back onto the natural-image manifold. Extensive experiments demonstrate that TCD-Net outperforms mainstream methods across multiple benchmarks in both fidelity and efficiency, achieving a real-time speed of 104.2 FPS on a single RTX 5090 GPU.",
+      "date": "2026-03-01T15:04:37Z",
+      "depth": -1,
+      "parent_id": null,
+      "root_id": "",
+      "retrieval_score": 0.0,
+      "relation_score": 0.0,
+      "expansion_status": "supporting_evidence",
+      "limitation": "",
+      "limitation_evidence": "",
+      "queries": [],
+      "root_selection": {}
+    },
+    {
+      "paper_id": "arxiv:2607.14935",
+      "title": "VideoChat3: Fully Open Video MLLM for Efficient and Generalist Video Understanding",
+      "abstract": "Recent advances in video understanding have spanned motion, long video, and streaming interaction, driving this field toward real-world applications. Despite this progress, current open-source models remain limited in several ways. They often struggle to generalize across diverse video types, making them effective only in specific domains. High computational demands further restrict their efficiency and scalability. Moreover, most models are only partially open, with key components such as training code, strategy, or datasets unavailable, which hinders reproducibility and slows community-driven development. To address these issues, we introduce VideoChat3, a fully open, efficient, and generalist video-centric MLLM. VideoChat3 advances video understanding through two complementary designs. For efficiency, we introduce Inflated 3D Vision Transformer (I3D-ViT) and Adaptive Frame Resolution for Streaming Video Perception, which enables efficient spatiotemporal representation and reduces the cost of processing video inputs during training and inference. For effectiveness, we develop a scalable video data synthesis pipeline that curates three diverse, high-quality training datasets: VideoChat3-Academic2M, VideoChat3-LV116K, and VideoChat3-OL617K, covering general, long-form, and streaming video scenarios, improving the model's generalization across domains. By integrating these designs, VideoChat3 achieves a rare balance of broad generalization and computational efficiency. Experiments across general, long-form, and streaming benchmarks demonstrate that VideoChat3 surpasses prior open-source models with equal or larger parameter counts with only 4B parameters and higher efficiency.",
+      "date": "2026-07-16T12:47:59Z",
+      "depth": -1,
+      "parent_id": null,
+      "root_id": "",
+      "retrieval_score": 0.0,
+      "relation_score": 0.0,
+      "expansion_status": "supporting_evidence",
+      "limitation": "",
+      "limitation_evidence": "",
+      "queries": [],
+      "root_selection": {}
+    }
+  ],
+  "edges": [
+    {
+      "parent_id": "2010.11929v2",
+      "child_id": "2203.02358v1",
+      "limitation": "ViT lacks convolutional inductive biases and requires large-scale pre-training; its self‑attention has no built‑in preference for local structures, causing poor sample efficiency on small datasets.",
+      "queries": [],
+      "rationale": "ViT-P introduces multi-focal attention bias that constrains self-attention to multi‑scale localized receptive fields. This acts as a data‑efficient architectural inductive bias, enabling ViTs to train on small datasets without external data.",
+      "retrieval_score": 0.0,
+      "relation_score": 0.9,
+      "verified": false,
+      "temporal_status": "valid",
+      "from_causal_edge": true
+    },
+    {
+      "parent_id": "2203.02358v1",
+      "child_id": "2207.10026v1",
+      "limitation": "Multi-focal attention bias alone may still struggle on extremely tiny datasets because the learned locality patterns are not explicitly guided and remain difficult to discover from very few samples.",
+      "queries": [],
+      "rationale": "Locality Guidance addresses this by imitating the features of an already pre-trained local model (e.g., a CNN) to explicitly inject local information into the ViT, further boosting performance on tiny datasets.",
+      "retrieval_score": 0.0,
+      "relation_score": 0.9,
+      "verified": false,
+      "temporal_status": "valid",
+      "from_causal_edge": true
+    },
+    {
+      "parent_id": "2012.09958v1",
+      "child_id": "2209.08726v2",
+      "limitation": "Pure local window attention reduces computation but yields limited receptive fields per layer; a single attention layer cannot capture sufficient long‑range context for complex recognition tasks.",
+      "queries": [],
+      "rationale": "Axially Expanded Windows combine local window attention with axial attention along the horizontal and vertical directions, efficiently enlarging the receptive field and enabling local‑global interaction without quadratic cost.",
+      "retrieval_score": 0.0,
+      "relation_score": 0.9,
+      "verified": false,
+      "temporal_status": "valid",
+      "from_causal_edge": true
+    },
+    {
+      "parent_id": "2209.08726v2",
+      "child_id": "2305.01280v1",
+      "limitation": "Axially expanded windows separately model local and axial interactions; they still lack a unified mechanism that jointly handles fine‑grained local details and coarse‑grained global context in a single attention step.",
+      "queries": [],
+      "rationale": "AxWin Transformer proposes a unified AxWin Attention that jointly models context in local windows and along axial views, providing a more cohesive context-aware backbone for image recognition while maintaining efficiency.",
+      "retrieval_score": 0.0,
+      "relation_score": 0.9,
+      "verified": false,
+      "temporal_status": "valid",
+      "from_causal_edge": true
+    },
+    {
+      "parent_id": "2107.06263v3",
+      "child_id": "2205.03892v2",
+      "limitation": "CMT is trained in a fully supervised manner and does not exploit unlabeled data; its performance still depends heavily on the amount of labeled training images.",
+      "queries": [],
+      "rationale": "ConvMAE combines the multi‑scale hybrid convolution‑transformer design with masked autoencoding (MAE) for self‑supervised pre‑training. This allows the hybrid architecture to learn more discriminative representations from unlabeled data, improving data efficiency and downstream task performance.",
+      "retrieval_score": 0.0,
+      "relation_score": 0.8,
+      "verified": false,
+      "temporal_status": "valid",
+      "from_causal_edge": false
+    }
+  ],
+  "cross_links": [
+    {
+      "source_id": "2010.11929v2",
+      "target_id": "2206.04636v3",
+      "relation_type": "retrieval_causal",
+      "rationale": "data-efficient vision transformers training without large-scale pretraining; inductive biases in vision transformers for small datasets",
+      "relation_score": 0.75,
+      "verified": false,
+      "temporal_status": "valid",
+      "from_causal_edge": true
+    },
+    {
+      "source_id": "2010.11929v2",
+      "target_id": "2210.07240v1",
+      "relation_type": "retrieval_causal",
+      "rationale": "data-efficient vision transformers training without large-scale pretraining; inductive biases in vision transformers for small datasets",
+      "relation_score": 0.75,
+      "verified": false,
+      "temporal_status": "valid",
+      "from_causal_edge": true
+    },
+    {
+      "source_id": "2010.11929v2",
+      "target_id": "2306.06635v1",
+      "relation_type": "retrieval_causal",
+      "rationale": "data-efficient vision transformers training without large-scale pretraining; inductive biases in vision transformers for small datasets",
+      "relation_score": 0.75,
+      "verified": false,
+      "temporal_status": "valid",
+      "from_causal_edge": true
+    },
+    {
+      "source_id": "2012.09958v1",
+      "target_id": "2103.13413v1",
+      "relation_type": "retrieval_causal",
+      "rationale": "efficient attention for high-resolution vision transformers object detection; linear complexity vision transformer backbone dense prediction",
+      "relation_score": 0.75,
+      "verified": false,
+      "temporal_status": "valid",
+      "from_causal_edge": true
+    },
+    {
+      "source_id": "2012.09958v1",
+      "target_id": "2106.09681v2",
+      "relation_type": "retrieval_causal",
+      "rationale": "efficient attention for high-resolution vision transformers object detection; linear complexity vision transformer backbone dense prediction",
+      "relation_score": 0.75,
+      "verified": false,
+      "temporal_status": "valid",
+      "from_causal_edge": true
+    },
+    {
+      "source_id": "2012.09958v1",
+      "target_id": "2201.02767v2",
+      "relation_type": "retrieval_causal",
+      "rationale": "efficient attention for high-resolution vision transformers object detection; linear complexity vision transformer backbone dense prediction",
+      "relation_score": 0.75,
+      "verified": false,
+      "temporal_status": "valid",
+      "from_causal_edge": true
+    },
+    {
+      "source_id": "2012.09958v1",
+      "target_id": "2204.06779v1",
+      "relation_type": "retrieval_causal",
+      "rationale": "efficient attention for high-resolution vision transformers object detection; linear complexity vision transformer backbone dense prediction",
+      "relation_score": 0.75,
+      "verified": false,
+      "temporal_status": "valid",
+      "from_causal_edge": true
+    },
+    {
+      "source_id": "2203.02358v1",
+      "target_id": "2211.05109v1",
+      "relation_type": "retrieval_causal",
+      "rationale": "data-efficient vision transformer training on small datasets with locality constraints; multi-scale localized attention bias to improve ViT performance on limited data",
+      "relation_score": 0.75,
+      "verified": false,
+      "temporal_status": "valid",
+      "from_causal_edge": true
+    },
+    {
+      "source_id": "2203.02358v1",
+      "target_id": "2211.05187v1",
+      "relation_type": "retrieval_causal",
+      "rationale": "data-efficient vision transformer training on small datasets with locality constraints; multi-scale localized attention bias to improve ViT performance on limited data",
+      "relation_score": 0.75,
+      "verified": false,
+      "temporal_status": "valid",
+      "from_causal_edge": true
+    },
+    {
+      "source_id": "2203.02358v1",
+      "target_id": "2302.01791v1",
+      "relation_type": "retrieval_causal",
+      "rationale": "data-efficient vision transformer training on small datasets with locality constraints; multi-scale localized attention bias to improve ViT performance on limited data",
+      "relation_score": 0.75,
+      "verified": false,
+      "temporal_status": "valid",
+      "from_causal_edge": true
+    },
+    {
+      "source_id": "2203.02358v1",
+      "target_id": "2404.15185v1",
+      "relation_type": "retrieval_causal",
+      "rationale": "data-efficient vision transformer training on small datasets with locality constraints; multi-scale localized attention bias to improve ViT performance on limited data",
+      "relation_score": 0.75,
+      "verified": false,
+      "temporal_status": "valid",
+      "from_causal_edge": true
+    },
+    {
+      "source_id": "2209.08726v2",
+      "target_id": "2211.14255v1",
+      "relation_type": "retrieval_causal",
+      "rationale": "improving long-range dependencies in window-based vision transformers; efficient global context modeling vision transformer local attention",
+      "relation_score": 0.75,
+      "verified": false,
+      "temporal_status": "valid",
+      "from_causal_edge": true
+    },
+    {
+      "source_id": "2209.08726v2",
+      "target_id": "2301.09869v2",
+      "relation_type": "retrieval_causal",
+      "rationale": "improving long-range dependencies in window-based vision transformers; efficient global context modeling vision transformer local attention",
+      "relation_score": 0.75,
+      "verified": false,
+      "temporal_status": "valid",
+      "from_causal_edge": true
+    }
+  ],
+  "expansion_trace": [
+    "2010.11929v2",
+    "2203.02358v1",
+    "2207.10026v1",
+    "2012.09958v1",
+    "2209.08726v2",
+    "2305.01280v1",
+    "2107.06263v3",
+    "2205.03892v2"
+  ],
+  "construction_metadata": {
+    "strategy": "mess_phase3_tree_builder",
+    "parse_status": "llm",
+    "input_paper_count": 74,
+    "selected_paper_count": 8,
+    "branch_names": [
+      "Data-efficient Vision Transformer Training via Inductive Bias and Locality",
+      "Efficient Attention for High-Resolution Vision Transformers",
+      "Hybrid CNN-Transformer Architectures with Masked Autoencoding Pretraining"
+    ],
+    "raw_response": "{\n  \"branches\": [\n    {\n      \"branch_name\": \"Data-efficient Vision Transformer Training via Inductive Bias and Locality\",\n      \"nodes\": [\n        {\n          \"paper_id\": \"2010.11929v2\",\n          \"parent_id\": null,\n          \"limitation\": \"\",\n          \"rationale\": \"Original Vision Transformer (ViT) paper, revealing the need for massive external pre-training (JFT-300M) to achieve competitive results, establishing the data‑hunger problem that subsequent works tackle.\",\n          \"relation_score\": 1.0\n        },\n        {\n          \"paper_id\": \"2203.02358v1\",\n          \"parent_id\": \"2010.11929v2\",\n          \"limitation\": \"ViT lacks convolutional inductive biases and requires large-scale pre-training; its self‑attention has no built‑in preference for local structures, causing poor sample efficiency on small datasets.\",\n          \"rationale\": \"ViT-P introduces multi-focal attention bias that constrains self-attention to multi‑scale localized receptive fields. This acts as a data‑efficient architectural inductive bias, enabling ViTs to train on small datasets without external data.\",\n          \"relation_score\": 0.9\n        },\n        {\n          \"paper_id\": \"2207.10026v1\",\n          \"parent_id\": \"2203.02358v1\",\n          \"limitation\": \"Multi-focal attention bias alone may still struggle on extremely tiny datasets because the learned locality patterns are not explicitly guided and remain difficult to discover from very few samples.\",\n          \"rationale\": \"Locality Guidance addresses this by imitating the features of an already pre-trained local model (e.g., a CNN) to explicitly inject local information into the ViT, further boosting performance on tiny datasets.\",\n          \"relation_score\": 0.9\n        }\n      ]\n    },\n    {\n      \"branch_name\": \"Efficient Attention for High-Resolution Vision Transformers\",\n      \"nodes\": [\n        {\n          \"paper_id\": \"2012.09958v1\",\n          \"parent_id\": null,\n          \"limitation\": \"\",\n          \"rationale\": \"Early detection transformer that highlighted the quadratic complexity of standard self‑attention, making it infeasible for high‑resolution inputs and motivating research on more efficient attention mechanisms for vision backbones.\",\n          \"relation_score\": 1.0\n        },\n        {\n          \"paper_id\": \"2209.08726v2\",\n          \"parent_id\": \"2012.09958v1\",\n          \"limitation\": \"Pure local window attention reduces computation but yields limited receptive fields per layer; a single attention layer cannot capture sufficient long‑range context for complex recognition tasks.\",\n          \"rationale\": \"Axially Expanded Windows combine local window attention with axial attention along the horizontal and vertical directions, efficiently enlarging the receptive field and enabling local‑global interaction without quadratic cost.\",\n          \"relation_score\": 0.9\n        },\n        {\n          \"paper_id\": \"2305.01280v1\",\n          \"parent_id\": \"2209.08726v2\",\n          \"limitation\": \"Axially expanded windows separately model local and axial interactions; they still lack a unified mechanism that jointly handles fine‑grained local details and coarse‑grained global context in a single attention step.\",\n          \"rationale\": \"AxWin Transformer proposes a unified AxWin Attention that jointly models context in local windows and along axial views, providing a more cohesive context-aware backbone for image recognition while maintaining efficiency.\",\n          \"relation_score\": 0.9\n        }\n      ]\n    },\n    {\n      \"branch_name\": \"Hybrid CNN-Transformer Architectures with Masked Autoencoding Pretraining\",\n      \"nodes\": [\n        {\n          \"paper_id\": \"2107.06263v3\",\n          \"parent_id\": null,\n          \"limitation\": \"\",\n          \"rationale\": \"CMT (Convolutional Neural Networks Meet Vision Transformers) is an early hybrid model that explicitly combines convolution for local feature extraction with transformers for long‑range dependencies, showing that hybrids outperform pure transformers and CNNs.\",\n          \"relation_score\": 1.0\n        },\n        {\n          \"paper_id\": \"2205.03892v2\",\n          \"parent_id\": \"2107.06263v3\",\n          \"limitation\": \"CMT is trained in a fully supervised manner and does not exploit unlabeled data; its performance still depends heavily on the amount of labeled training images.\",\n          \"rationale\": \"ConvMAE combines the multi‑scale hybrid convolution‑transformer design with masked autoencoding (MAE) for self‑supervised pre‑training. This allows the hybrid architecture to learn more discriminative representations from unlabeled data, improving data efficiency and downstream task performance.\",\n          \"relation_score\": 0.8\n        }\n      ]\n    }\n  ],\n  \"cross_links\": [\n    {\n      \"source_id\": \"2012.12877v2\",\n      \"target_id\": \"2203.02358v1\",\n      \"relation_type\": \"secondary_influence\",\n      \"rationale\": \"DeiT first showed that knowledge distillation from a CNN teacher enables data‑efficient ViT training on ImageNet only. ViT-P later pursues a different path, achieving data efficiency through a built‑in multi‑scale locality bias instead of an external teacher, representing a shift from distillation to architectural inductive priors.\",\n      \"relation_score\": 0.7\n    },\n    {\n      \"source_id\": \"2203.02358v1\",\n      \"target_id\": \"2206.04636v3\",\n      \"relation_type\": \"comparison\",\n      \"rationale\": \"Both methods tackle data‑efficient ViT training by injecting a locality prior. ViT‑P does so via a learned multi‑focal attention bias inside the self‑attention, whereas Spatial Entropy introduces an auxiliary self‑supervised entropy loss. They provide complementary strategies for building local inductive bias into Vision Transformers.\",\n      \"relation_score\": 0.6\n    }\n  ]\n}",
+    "constructed_edge_count": 5,
+    "exact_causal_edge_count": 4,
+    "cross_link_count": 13,
+    "supporting_paper_count": 13,
+    "causal_cross_link_count": 13,
+    "causal_edge_support_ratio": 0.8,
+    "supplied_causal_edge_coverage": 0.125,
+    "supplied_causal_relation_coverage": 0.53125,
+    "online_revision": 18,
+    "online_updates": [
+      {
+        "revision": 1,
+        "timestamp": "2026-07-17T14:00:32.642726+00:00",
+        "paper_id": "arxiv:2604.17899",
+        "title": "MEDN: Motion-Emotion Feature Decoupling Network for Micro-Expression Recognition",
+        "action": "added_supporting",
+        "parent_id": "2205.03892v2",
+        "best_parent_score": 0.665579080581665,
+        "second_parent_score": 0.6629252433776855,
+        "parent_match_margin": 0.002653837203979492,
+        "relation_verified": false,
+        "candidate_parents": [
+          {
+            "paper_id": "2205.03892v2",
+            "similarity": 0.665579080581665,
+            "temporal_status": "valid"
+          },
+          {
+            "paper_id": "2012.09958v1",
+            "similarity": 0.6629252433776855,
+            "temporal_status": "valid"
+          },
+          {
+            "paper_id": "2107.06263v3",
+            "similarity": 0.6615617275238037,
+            "temporal_status": "valid"
+          },
+          {
+            "paper_id": "2203.02358v1",
+            "similarity": 0.6533624529838562,
+            "temporal_status": "valid"
+          },
+          {
+            "paper_id": "2207.10026v1",
+            "similarity": 0.6448272466659546,
+            "temporal_status": "valid"
+          }
+        ]
+      },
+      {
+        "revision": 2,
+        "timestamp": "2026-07-17T14:00:34.659921+00:00",
+        "paper_id": "arxiv:2512.07331",
+        "title": "The Inductive Bottleneck: Data-Driven Emergence of Representational Sparsity in Vision Transformers",
+        "action": "added_supporting",
+        "parent_id": "2203.02358v1",
+        "best_parent_score": 0.7639054656028748,
+        "second_parent_score": 0.7463747262954712,
+        "parent_match_margin": 0.017530739307403564,
+        "relation_verified": false,
+        "candidate_parents": [
+          {
+            "paper_id": "2203.02358v1",
+            "similarity": 0.7639054656028748,
+            "temporal_status": "valid"
+          },
+          {
+            "paper_id": "2012.09958v1",
+            "similarity": 0.7463747262954712,
+            "temporal_status": "valid"
+          },
+          {
+            "paper_id": "2207.10026v1",
+            "similarity": 0.7402700781822205,
+            "temporal_status": "valid"
+          },
+          {
+            "paper_id": "2205.03892v2",
+            "similarity": 0.7401777505874634,
+            "temporal_status": "valid"
+          },
+          {
+            "paper_id": "2010.11929v2",
+            "similarity": 0.7389309406280518,
+            "temporal_status": "valid"
+          }
+        ]
+      },
+      {
+        "revision": 3,
+        "timestamp": "2026-07-17T14:00:36.817073+00:00",
+        "paper_id": "arxiv:2607.14703",
+        "title": "Pretraining Multiple Instance Learning Networks with Multi-Teacher Distillation from Pathology Slide Foundation Models",
+        "action": "added_supporting",
+        "parent_id": "2203.02358v1",
+        "best_parent_score": 0.6923053860664368,
+        "second_parent_score": 0.6843651533126831,
+        "parent_match_margin": 0.007940232753753662,
+        "relation_verified": false,
+        "candidate_parents": [
+          {
+            "paper_id": "2203.02358v1",
+            "similarity": 0.6923053860664368,
+            "temporal_status": "valid"
+          },
+          {
+            "paper_id": "2207.10026v1",
+            "similarity": 0.6843651533126831,
+            "temporal_status": "valid"
+          },
+          {
+            "paper_id": "2205.03892v2",
+            "similarity": 0.6779645085334778,
+            "temporal_status": "valid"
+          },
+          {
+            "paper_id": "2012.09958v1",
+            "similarity": 0.6766085624694824,
+            "temporal_status": "valid"
+          },
+          {
+            "paper_id": "2107.06263v3",
+            "similarity": 0.6498416662216187,
+            "temporal_status": "valid"
+          }
+        ]
+      },
+      {
+        "revision": 4,
+        "timestamp": "2026-07-17T14:00:38.782088+00:00",
+        "paper_id": "arxiv:2607.14711",
+        "title": "VideoSEMA: a scalable and efficient Mamba-like attention for video understanding",
+        "action": "added_supporting",
+        "parent_id": "2209.08726v2",
+        "best_parent_score": 0.6632009148597717,
+        "second_parent_score": 0.6533205509185791,
+        "parent_match_margin": 0.009880363941192627,
+        "relation_verified": false,
+        "candidate_parents": [
+          {
+            "paper_id": "2209.08726v2",
+            "similarity": 0.6632009148597717,
+            "temporal_status": "valid"
+          },
+          {
+            "paper_id": "2207.10026v1",
+            "similarity": 0.6533205509185791,
+            "temporal_status": "valid"
+          },
+          {
+            "paper_id": "2203.02358v1",
+            "similarity": 0.6345903277397156,
+            "temporal_status": "valid"
+          },
+          {
+            "paper_id": "2010.11929v2",
+            "similarity": 0.6241884827613831,
+            "temporal_status": "valid"
+          },
+          {
+            "paper_id": "2012.09958v1",
+            "similarity": 0.6213734745979309,
+            "temporal_status": "valid"
+          }
+        ]
+      },
+      {
+        "revision": 5,
+        "timestamp": "2026-07-17T14:00:40.858964+00:00",
+        "paper_id": "arxiv:2603.01140",
+        "title": "Teacher-Guided Causal Interventions for Image Denoising: Orthogonal Content-Noise Disentanglement in Vision Transformers",
+        "action": "added_supporting",
+        "parent_id": "2207.10026v1",
+        "best_parent_score": 0.7269065380096436,
+        "second_parent_score": 0.70448899269104,
+        "parent_match_margin": 0.022417545318603516,
+        "relation_verified": false,
+        "candidate_parents": [
+          {
+            "paper_id": "2207.10026v1",
+            "similarity": 0.7269065380096436,
+            "temporal_status": "valid"
+          },
+          {
+            "paper_id": "2203.02358v1",
+            "similarity": 0.70448899269104,
+            "temporal_status": "valid"
+          },
+          {
+            "paper_id": "2205.03892v2",
+            "similarity": 0.6984157562255859,
+            "temporal_status": "valid"
+          },
+          {
+            "paper_id": "2012.09958v1",
+            "similarity": 0.6971217393875122,
+            "temporal_status": "valid"
+          },
+          {
+            "paper_id": "2107.06263v3",
+            "similarity": 0.6855193376541138,
+            "temporal_status": "valid"
+          }
+        ]
+      },
+      {
+        "revision": 6,
+        "timestamp": "2026-07-17T14:00:42.935796+00:00",
+        "paper_id": "arxiv:2607.14935",
+        "title": "VideoChat3: Fully Open Video MLLM for Efficient and Generalist Video Understanding",
+        "action": "added_supporting",
+        "parent_id": "2207.10026v1",
+        "best_parent_score": 0.6736862063407898,
+        "second_parent_score": 0.6643750667572021,
+        "parent_match_margin": 0.009311139583587646,
+        "relation_verified": false,
+        "candidate_parents": [
+          {
+            "paper_id": "2207.10026v1",
+            "similarity": 0.6736862063407898,
+            "temporal_status": "valid"
+          },
+          {
+            "paper_id": "2012.09958v1",
+            "similarity": 0.6643750667572021,
+            "temporal_status": "valid"
+          },
+          {
+            "paper_id": "2203.02358v1",
+            "similarity": 0.6458218097686768,
+            "temporal_status": "valid"
+          },
+          {
+            "paper_id": "2205.03892v2",
+            "similarity": 0.6350194811820984,
+            "temporal_status": "valid"
+          },
+          {
+            "paper_id": "2209.08726v2",
+            "similarity": 0.630081295967102,
+            "temporal_status": "valid"
+          }
+        ]
+      },
+      {
+        "revision": 7,
+        "timestamp": "2026-07-17T14:10:21.192036+00:00",
+        "paper_id": "arxiv:2604.17899",
+        "action": "already_present",
+        "node_type": "supporting"
+      },
+      {
+        "revision": 8,
+        "timestamp": "2026-07-17T14:10:21.205045+00:00",
+        "paper_id": "arxiv:2512.07331",
+        "action": "already_present",
+        "node_type": "supporting"
+      },
+      {
+        "revision": 9,
+        "timestamp": "2026-07-17T14:10:21.215031+00:00",
+        "paper_id": "arxiv:2607.14703",
+        "action": "already_present",
+        "node_type": "supporting"
+      },
+      {
+        "revision": 10,
+        "timestamp": "2026-07-17T14:10:21.227036+00:00",
+        "paper_id": "arxiv:2607.14711",
+        "action": "already_present",
+        "node_type": "supporting"
+      },
+      {
+        "revision": 11,
+        "timestamp": "2026-07-17T14:10:21.235032+00:00",
+        "paper_id": "arxiv:2603.01140",
+        "action": "already_present",
+        "node_type": "supporting"
+      },
+      {
+        "revision": 12,
+        "timestamp": "2026-07-17T14:10:21.245034+00:00",
+        "paper_id": "arxiv:2607.14935",
+        "action": "already_present",
+        "node_type": "supporting"
+      },
+      {
+        "revision": 13,
+        "timestamp": "2026-07-17T14:17:33.891736+00:00",
+        "paper_id": "arxiv:2604.17899",
+        "action": "already_present",
+        "node_type": "supporting"
+      },
+      {
+        "revision": 14,
+        "timestamp": "2026-07-17T14:17:33.894733+00:00",
+        "paper_id": "arxiv:2512.07331",
+        "action": "already_present",
+        "node_type": "supporting"
+      },
+      {
+        "revision": 15,
+        "timestamp": "2026-07-17T14:17:33.897739+00:00",
+        "paper_id": "arxiv:2607.14703",
+        "action": "already_present",
+        "node_type": "supporting"
+      },
+      {
+        "revision": 16,
+        "timestamp": "2026-07-17T14:17:33.900748+00:00",
+        "paper_id": "arxiv:2607.14711",
+        "action": "already_present",
+        "node_type": "supporting"
+      },
+      {
+        "revision": 17,
+        "timestamp": "2026-07-17T14:17:33.903733+00:00",
+        "paper_id": "arxiv:2603.01140",
+        "action": "already_present",
+        "node_type": "supporting"
+      },
+      {
+        "revision": 18,
+        "timestamp": "2026-07-17T14:17:33.907731+00:00",
+        "paper_id": "arxiv:2607.14935",
+        "action": "already_present",
+        "node_type": "supporting"
+      }
+    ]
+  },
+  "stats": {
+    "node_count": 8,
+    "edge_count": 5,
+    "root_count": 3,
+    "leaf_count": 3,
+    "max_observed_depth": 2,
+    "depth_histogram": {
+      "0": 3,
+      "1": 3,
+      "2": 2
+    },
+    "path_count": 3,
+    "mean_path_length": 2.667,
+    "verified_edge_ratio": 0.0,
+    "causal_edge_support_ratio": 0.8,
+    "cross_link_count": 13,
+    "supporting_node_count": 19,
+    "total_evidence_paper_count": 27,
+    "verified_cross_link_ratio": 0.0,
+    "causal_cross_link_ratio": 1.0,
+    "relation_count": 18,
+    "causal_relation_support_ratio": 0.944
+  }
+}

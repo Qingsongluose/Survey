@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "dimension": 768,
+  "next_vector_id": 7,
+  "paper_to_vector_id": {
+    "arxiv:2604.17899": 1,
+    "arxiv:2512.07331": 2,
+    "arxiv:2607.14703": 3,
+    "arxiv:2607.14711": 4,
+    "arxiv:2603.01140": 5,
+    "arxiv:2607.14935": 6
+  },
+  "content_hashes": {
+    "arxiv:2604.17899": "d50287f91ef17d000110586e6c371af057bb4d7efa5d5f06c16d236fc4a4a786",
+    "arxiv:2512.07331": "6f64e5e6cb2024b90a890de04b053f188c430850f5ea88c4becf0a6887ec3a64",
+    "arxiv:2607.14703": "34172cf568a4402742da1d5fd758094284c2a0c1c0099ebb04a31bd0eb433961",
+    "arxiv:2607.14711": "98ff24ff143592d68edf95da624719e9a12f3d2215b76aed13f731ee4e50eb1d",
+    "arxiv:2603.01140": "aae43312fdaa9a05858549948c8e85205ee3a03a54f7e8b47256cf15088fcea9",
+    "arxiv:2607.14935": "b125729ed5595ac494a1088b93a7a8e98568c7f8fa7d2c69053e524f907b1d38"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "active_provider": "primary",
+  "providers": {
+    "primary": {
+      "api_url": "https://your-openai-compatible-host/v1/chat/completions",
+      "api_key": "",
+      "api_key_env": "MESS_API_KEY",
+      "model": "your-model-name"
+    },
+    "second_model": {
+      "api_url": "https://another-host/v1/chat/completions",
+      "api_key": "",
+      "api_key_env": "SECOND_MODEL_API_KEY",
+      "model": "another-model-name"
+    }
+  }
+}
+

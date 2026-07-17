@@ -1,0 +1,24 @@
+.env
+configs/providers.local.json
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+new_output/
+outputs/
+*.log
+
+# Large local retrieval/model assets
+database/*.bin
+database/*.h5
+database/*.zip
+database/*.safetensors
+database/pytorch_model*
+model/*.bin
+model/*.h5
+model/*.zip
+model/*.safetensors
+model/pytorch_model*
