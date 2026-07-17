@@ -352,7 +352,7 @@ def evaluate(args):
 
     # --- Step 1: Textual Evaluation ---
     text_results = {}
-    print(f"\n[1/2] 🚀 Evaluating Textual Dimensions with {args.model}...")
+    print(f"\n[1/2] Evaluating textual dimensions with {args.model}...")
     for dimension, prompt_template in tqdm(DEEP_SURVEY_PROMPTS.items(), desc="Text Metrics"):
         res_text = call_llm_direct(
             prompt_template,
@@ -367,7 +367,7 @@ def evaluate(args):
         time.sleep(args.request_sleep)
 
     # --- Step 2: Visual Evaluation ---
-    print(f"\n[2/2] 🎨 Evaluating Multimodal Visual Dimensions...")
+    print("\n[2/2] Evaluating multimodal visual dimensions...")
     visual_results = {
         "Generated_Images": {"scores": {"CSA": [], "VPC": [], "VHA": [], "VID": []}, "details": []},
         "Mermaid_Diagrams": {"scores": {"CSA": [], "VPC": [], "VHA": [], "VID": []}, "details": []}
@@ -445,7 +445,7 @@ def evaluate(args):
 
     with open(json_output_file, 'w', encoding='utf-8') as f:
         json.dump({"topic": args.topic, "judge_model": args.model, "textual_evaluation": text_results, "visual_evaluation": visual_results}, f, indent=4)
-    print(f"✅ Evaluation finished for {args.topic}")
+    print(f"Evaluation finished for {args.topic}")
 
 if __name__ == '__main__':
     args = paras_args()

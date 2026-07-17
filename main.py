@@ -7,6 +7,10 @@ import time
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
+from src.local_env import configure_local_environment
+
+LOCAL_PATHS = configure_local_environment()
+
 from src.article_structure_tree import ArticleStructureTree
 from src.article_structure_router import ArticleStructureRouter
 from src.agents.graph_builder import EvolutionaryGraphBuilder
@@ -19,6 +23,7 @@ from src.agents.writer import subsectionWriter
 from src.database import database
 from src.latex_converter import MD2LatexConverter
 from src.model import APIModel
+from src.new_research_tree import EXP4TreeResearcher, NewResearchTree
 from src.provider_config import resolve_provider
 from src.research_tree import ResearchTree
 from src.tree_evidence import TreeEvidenceRouter
@@ -60,6 +65,9 @@ class MESSConfig:
     tree_root_similarity_threshold: float = 0.45
     tree_root_min_topic_relevance: float = 0.25
     tree_root_diversity_weight: float = 0.20
+    exp4_gamma: float = 0.20
+    exp4_eta: Optional[float] = None
+    exp4_seed: int = 0
     frozen_tree_path: str = ""
     frozen_article_tree_path: str = ""
     article_update_node_ids: List[str] = field(default_factory=list)
@@ -106,6 +114,14 @@ class MESSEngine:
         self.tree_researcher = DepthFirstTreeResearcher(
             self.api_model, self.db, seed_researcher=self.researcher
         )
+        self.exp4_tree_researcher = EXP4TreeResearcher(
+            self.api_model,
+            self.db,
+            seed_researcher=self.researcher,
+            gamma=self.config.exp4_gamma,
+            eta=self.config.exp4_eta,
+            seed=self.config.exp4_seed,
+        )
         self.tree_builder = EvolutionaryTreeBuilder(self.api_model, self.db)
         self.outline_agent = outlineWriter(
             model=self.config.model_name,
@@ -146,57 +162,93 @@ class MESSEngine:
         total_started = time.perf_counter()
         stage_timings: Dict[str, float] = {}
         mode = retrieval_mode or self.config.retrieval_mode
-        if mode not in {"tree", "mess_tree", "graph"}:
+        if mode not in {"tree", "new_tree", "mess_tree", "graph"}:
             raise ValueError(f"Unknown retrieval mode: {mode}")
         anchor_base_num = self.config.initial_retrieval_num
         safe_topic = re.sub(r"[^a-zA-Z0-9\u4e00-\u9fa5]", "_", topic)
         evidence_selector = None
         tree_artifacts = {}
 
-        if mode == "tree":
-            structure_started = time.perf_counter()
-            depth = self.config.tree_max_depth if recursive_depth is None else recursive_depth
-            if frozen_pool_ids is not None:
-                research_tree = self.tree_researcher.build(
-                    topic=topic,
-                    initial_num=anchor_base_num,
-                    root_num=self.config.tree_root_num,
-                    max_depth=depth,
-                    branch_width=self.config.tree_branch_width,
-                    node_budget=self.config.tree_node_budget,
-                    candidate_multiplier=self.config.tree_candidate_multiplier,
-                    min_relation_score=self.config.tree_min_relation_score,
-                    allow_unverified_fallback=self.config.tree_allow_unverified_fallback,
-                    root_min_followup_years=self.config.tree_root_min_followup_years,
-                    root_similarity_threshold=self.config.tree_root_similarity_threshold,
-                    root_min_topic_relevance=self.config.tree_root_min_topic_relevance,
-                    root_diversity_weight=self.config.tree_root_diversity_weight,
-                    ablation_mode=ablation_mode,
-                    seed_ids=list(frozen_pool_ids),
-                    temporal_stratified=False,
-                    temporal_candidate_multiplier=self.config.temporal_candidate_multiplier,
-                    temporal_per_stratum=self.config.temporal_per_stratum,
+        if mode in {"tree", "new_tree"}:
+            if self.config.frozen_tree_path:
+                with open(
+                    self.config.frozen_tree_path, "r", encoding="utf-8"
+                ) as handle:
+                    frozen_tree_payload = json.load(handle)
+                if mode == "new_tree":
+                    optimizer_name = str(
+                        frozen_tree_payload.get("optimizer", {}).get("name", "")
+                    )
+                    if optimizer_name != "EXP4":
+                        raise ValueError(
+                            "new_tree requires a frozen NewResearchTree with "
+                            "optimizer.name='EXP4'"
+                        )
+                    research_tree = NewResearchTree.from_dict(frozen_tree_payload)
+                else:
+                    research_tree = ResearchTree.from_dict(frozen_tree_payload)
+                stage_timings["structure_generation"] = 0.0
+                logger.info(
+                    "[Engine] Reusing frozen %s research tree with %d papers",
+                    "EXP4" if mode == "new_tree" else "old",
+                    len(research_tree.nodes),
                 )
             else:
-                research_tree = self.tree_researcher.build(
-                    topic=topic,
-                    initial_num=anchor_base_num,
-                    root_num=self.config.tree_root_num,
-                    max_depth=depth,
-                    branch_width=self.config.tree_branch_width,
-                    node_budget=self.config.tree_node_budget,
-                    candidate_multiplier=self.config.tree_candidate_multiplier,
-                    min_relation_score=self.config.tree_min_relation_score,
-                    allow_unverified_fallback=self.config.tree_allow_unverified_fallback,
-                    root_min_followup_years=self.config.tree_root_min_followup_years,
-                    root_similarity_threshold=self.config.tree_root_similarity_threshold,
-                    root_min_topic_relevance=self.config.tree_root_min_topic_relevance,
-                    root_diversity_weight=self.config.tree_root_diversity_weight,
-                    ablation_mode=ablation_mode,
-                    seed_ids=seed_ids,
-                    temporal_stratified=self.config.temporal_stratified_retrieval,
-                    temporal_candidate_multiplier=self.config.temporal_candidate_multiplier,
-                    temporal_per_stratum=self.config.temporal_per_stratum,
+                structure_started = time.perf_counter()
+                depth = (
+                    self.config.tree_max_depth
+                    if recursive_depth is None
+                    else recursive_depth
+                )
+                active_tree_researcher = (
+                    self.exp4_tree_researcher
+                    if mode == "new_tree"
+                    else self.tree_researcher
+                )
+                if frozen_pool_ids is not None:
+                    research_tree = active_tree_researcher.build(
+                        topic=topic,
+                        initial_num=anchor_base_num,
+                        root_num=self.config.tree_root_num,
+                        max_depth=depth,
+                        branch_width=self.config.tree_branch_width,
+                        node_budget=self.config.tree_node_budget,
+                        candidate_multiplier=self.config.tree_candidate_multiplier,
+                        min_relation_score=self.config.tree_min_relation_score,
+                        allow_unverified_fallback=self.config.tree_allow_unverified_fallback,
+                        root_min_followup_years=self.config.tree_root_min_followup_years,
+                        root_similarity_threshold=self.config.tree_root_similarity_threshold,
+                        root_min_topic_relevance=self.config.tree_root_min_topic_relevance,
+                        root_diversity_weight=self.config.tree_root_diversity_weight,
+                        ablation_mode=ablation_mode,
+                        seed_ids=list(frozen_pool_ids),
+                        temporal_stratified=False,
+                        temporal_candidate_multiplier=self.config.temporal_candidate_multiplier,
+                        temporal_per_stratum=self.config.temporal_per_stratum,
+                    )
+                else:
+                    research_tree = active_tree_researcher.build(
+                        topic=topic,
+                        initial_num=anchor_base_num,
+                        root_num=self.config.tree_root_num,
+                        max_depth=depth,
+                        branch_width=self.config.tree_branch_width,
+                        node_budget=self.config.tree_node_budget,
+                        candidate_multiplier=self.config.tree_candidate_multiplier,
+                        min_relation_score=self.config.tree_min_relation_score,
+                        allow_unverified_fallback=self.config.tree_allow_unverified_fallback,
+                        root_min_followup_years=self.config.tree_root_min_followup_years,
+                        root_similarity_threshold=self.config.tree_root_similarity_threshold,
+                        root_min_topic_relevance=self.config.tree_root_min_topic_relevance,
+                        root_diversity_weight=self.config.tree_root_diversity_weight,
+                        ablation_mode=ablation_mode,
+                        seed_ids=seed_ids,
+                        temporal_stratified=self.config.temporal_stratified_retrieval,
+                        temporal_candidate_multiplier=self.config.temporal_candidate_multiplier,
+                        temporal_per_stratum=self.config.temporal_per_stratum,
+                    )
+                stage_timings["structure_generation"] = (
+                    time.perf_counter() - structure_started
                 )
             evolutionary_pool_ids = research_tree.paper_ids()
             graph_instruction = research_tree.to_outline_instruction()
@@ -206,11 +258,15 @@ class MESSEngine:
                 path_count=self.config.tree_path_count,
                 max_papers=self.config.tree_context_papers,
             )
+            tree_stem = (
+                f"{safe_topic}_new_research_tree"
+                if mode == "new_tree"
+                else f"{safe_topic}_tree"
+            )
             tree_artifacts = research_tree.write_artifacts(
-                self.config.saving_path, f"{safe_topic}_tree"
+                self.config.saving_path, tree_stem
             )
             writing_rag_num = min(self.config.rag_num, self.config.tree_context_papers)
-            stage_timings["structure_generation"] = time.perf_counter() - structure_started
         elif mode == "mess_tree":
             if self.config.frozen_tree_path:
                 with open(self.config.frozen_tree_path, "r", encoding="utf-8") as handle:
@@ -428,10 +484,21 @@ class MESSEngine:
         stage_timings["survey_writing"] = time.perf_counter() - writing_started
 
         serialization_started = time.perf_counter()
-        suffix = {"tree": "_tree", "mess_tree": "_mess_tree", "graph": "_graph"}[mode]
+        suffix = {
+            "tree": "_tree",
+            "new_tree": "_new_tree",
+            "mess_tree": "_mess_tree",
+            "graph": "_graph",
+        }[mode]
+        if mode == "new_tree":
+            suffix += "_old_writing"
         if ablation_mode != "none":
             suffix += f"_{ablation_mode}"
-        default_depth = self.config.tree_max_depth if mode == "tree" else self.config.max_recursive_depth
+        default_depth = (
+            self.config.tree_max_depth
+            if mode in {"tree", "new_tree"}
+            else self.config.max_recursive_depth
+        )
         if recursive_depth is not None and recursive_depth != default_depth:
             suffix += f"_depth{recursive_depth}"
 
@@ -476,14 +543,18 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="MESS: Multimodal Evolutionary Survey Synthesis")
     parser.add_argument("--topic", type=str, default="", help="Target research topic")
     parser.add_argument("--topic_file", type=str, default="", help="Optional newline-delimited topic file")
-    parser.add_argument("--saving_path", default="./new_output/", type=str)
+    parser.add_argument(
+        "--saving_path", default=str(LOCAL_PATHS.output_dir), type=str
+    )
     parser.add_argument("--provider", default="", help="Profile name in providers.local.json")
     parser.add_argument("--provider_config", default="./configs/providers.local.json")
     parser.add_argument("--model", default="", type=str, help="Optional profile override")
     parser.add_argument("--api_url", default="", type=str, help="Optional profile override")
     parser.add_argument("--api_key", default="", type=str, help="Optional profile override")
     parser.add_argument("--image_api_key", default=os.environ.get("MESS_IMAGE_API_KEY", ""), type=str)
-    parser.add_argument("--db_path", default="./database", type=str)
+    parser.add_argument(
+        "--db_path", default=str(LOCAL_PATHS.database_dir), type=str
+    )
     parser.add_argument("--embedding_model", default="nomic-ai/nomic-embed-text-v1", type=str)
     parser.add_argument("--rag_num", default=60, type=int)
     parser.add_argument("--initial_retrieval_num", default=30, type=int)
@@ -494,7 +565,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--temporal_stratified_retrieval", action="store_true")
     parser.add_argument("--temporal_candidate_multiplier", default=20, type=int)
     parser.add_argument("--temporal_per_stratum", default=4, type=int)
-    parser.add_argument("--retrieval_mode", choices=["tree", "mess_tree", "graph"], default="mess_tree")
+    parser.add_argument(
+        "--retrieval_mode",
+        choices=["tree", "new_tree", "mess_tree", "graph"],
+        default="mess_tree",
+    )
     parser.add_argument("--tree_max_depth", default=4, type=int)
     parser.add_argument("--tree_root_num", default=3, type=int)
     parser.add_argument("--tree_branch_width", default=2, type=int)
@@ -511,6 +586,27 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--tree_root_similarity_threshold", default=0.45, type=float)
     parser.add_argument("--tree_root_min_topic_relevance", default=0.25, type=float)
     parser.add_argument("--tree_root_diversity_weight", default=0.20, type=float)
+    parser.add_argument(
+        "--exp4_gamma",
+        default=0.20,
+        type=float,
+        help="EXP4 uniform-exploration rate used only by --retrieval_mode new_tree.",
+    )
+    parser.add_argument(
+        "--exp4_eta",
+        default=None,
+        type=float,
+        help=(
+            "Optional fixed EXP4 learning rate. By default each round uses "
+            "gamma divided by the current frontier size."
+        ),
+    )
+    parser.add_argument(
+        "--exp4_seed",
+        default=0,
+        type=int,
+        help="Random seed for reproducible EXP4 action sampling.",
+    )
     parser.add_argument(
         "--frozen_tree_path",
         default="",
@@ -610,6 +706,9 @@ def build_engine(args: argparse.Namespace) -> MESSEngine:
         tree_root_similarity_threshold=args.tree_root_similarity_threshold,
         tree_root_min_topic_relevance=args.tree_root_min_topic_relevance,
         tree_root_diversity_weight=args.tree_root_diversity_weight,
+        exp4_gamma=args.exp4_gamma,
+        exp4_eta=args.exp4_eta,
+        exp4_seed=args.exp4_seed,
         frozen_tree_path=args.frozen_tree_path,
         frozen_article_tree_path=args.frozen_article_tree_path,
         article_update_node_ids=list(args.article_update_node_id),

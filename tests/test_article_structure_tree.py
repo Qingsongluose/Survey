@@ -46,6 +46,19 @@ class _FakeAPI:
         return [f"generated content {index}" for index, _ in enumerate(prompts)]
 
 
+class _FakeBatchSelector:
+    def __init__(self):
+        self.calls = []
+
+    def select_many(self, queries, num):
+        query_list = list(queries)
+        self.calls.append((query_list, num))
+        return [["p1"] for _ in query_list]
+
+    def select(self, query, num):
+        raise AssertionError("Writer should use select_many for batched routing")
+
+
 class ArticleStructureTreeTest(unittest.TestCase):
     def _tree(self):
         parsed = {
@@ -126,6 +139,38 @@ class ArticleStructureTreeTest(unittest.TestCase):
         self.assertEqual(tree.nodes["sub_0003"].content, "preserved sub_0003")
         self.assertEqual(writer.db.rank_calls, 1)
         self.assertIn("preserved sub_0002", result[4])
+
+    def test_writer_batches_all_tree_evidence_queries(self):
+        tree = self._tree()
+        selector = _FakeBatchSelector()
+        writer = subsectionWriter.__new__(subsectionWriter)
+        writer.db = _FakeDatabase()
+        writer.api_model = _FakeAPI()
+        writer.model = "fake"
+        writer.api_key = ""
+        writer.api_url = ""
+
+        writer.write(
+            topic="Test Topic",
+            outline=tree.to_outline(),
+            rag_num=1,
+            subsection_len=50,
+            refining=False,
+            reflection=True,
+            evidence_selector=selector,
+            article_tree=tree,
+        )
+
+        self.assertEqual(len(selector.calls), 1)
+        queries, num = selector.calls[0]
+        self.assertEqual(len(queries), 3)
+        self.assertEqual(num, 1)
+        self.assertEqual(writer.db.rank_calls, 0)
+        self.assertTrue(
+            all(node.evidence_ids == ["p1"] for node in (
+                tree.nodes[node_id] for node_id in tree.subsection_ids()
+            ))
+        )
 
     def test_semantic_router_matches_existing_subsection(self):
         tree = self._tree()

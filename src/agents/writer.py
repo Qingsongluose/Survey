@@ -59,6 +59,32 @@ class subsectionWriter():
         
         print("    > Gathering RAG evidence...")
         forced_article_evidence_ids = forced_article_evidence_ids or {}
+        batched_rag_ids = {}
+        if evidence_selector is not None and hasattr(evidence_selector, "select_many"):
+            target_queries = []
+            target_query_node_ids = []
+            for i in range(len(parsed_outline['sections'])):
+                for j, description in enumerate(
+                    parsed_outline['subsection_descriptions'][i]
+                ):
+                    node_id = subsection_node_ids[i][j]
+                    if node_id in target_leaf_ids:
+                        target_query_node_ids.append(node_id)
+                        target_queries.append(description)
+            if target_queries:
+                print(
+                    f"    > Batch-routing evidence for "
+                    f"{len(target_queries)} subsections..."
+                )
+                routed_batches = evidence_selector.select_many(
+                    target_queries, rag_num
+                )
+                batched_rag_ids = {
+                    node_id: list(ids)
+                    for node_id, ids in zip(
+                        target_query_node_ids, routed_batches
+                    )
+                }
         all_ids = []
         for i in range(len(parsed_outline['sections'])):
             for j, d in enumerate(parsed_outline['subsection_descriptions'][i]):
@@ -66,7 +92,15 @@ class subsectionWriter():
                 if node_id not in target_leaf_ids:
                     all_ids += evidence_ids[i][j]
                     continue
-                ids = self._select_rag_ids(d, rag_num, pre_retrieved_ids, evidence_selector)
+                if node_id in batched_rag_ids:
+                    ids = batched_rag_ids[node_id]
+                else:
+                    ids = self._select_rag_ids(
+                        d,
+                        rag_num,
+                        pre_retrieved_ids,
+                        evidence_selector,
+                    )
                 forced_ids = [
                     str(paper_id)
                     for paper_id in forced_article_evidence_ids.get(node_id, [])
