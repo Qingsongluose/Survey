@@ -104,14 +104,24 @@ class subsectionWriter():
             final_c = self.refine_subsections(topic, outline, section_content)
             
             if illustrator_agent:
-                final_c = illustrator_agent.enrich_sections_with_diagrams(topic, parsed_outline, final_c, saving_path)
+                if article_tree is not None:
+                    final_c = (
+                        illustrator_agent.enrich_targeted_subsections_with_diagrams(
+                            topic=topic,
+                            parsed_outline=parsed_outline,
+                            section_contents=final_c,
+                            article_tree=article_tree,
+                            target_node_ids=target_leaf_ids,
+                            saving_path=saving_path,
+                        )
+                    )
+                else:
+                    final_c = illustrator_agent.enrich_sections_with_diagrams(
+                        topic, parsed_outline, final_c, saving_path
+                    )
 
             if article_tree is not None:
-                updated_leaf_ids = (
-                    {node_id for row in subsection_node_ids for node_id in row}
-                    if illustrator_agent
-                    else target_leaf_ids
-                )
+                updated_leaf_ids = target_leaf_ids
                 for i, row in enumerate(subsection_node_ids):
                     for j, node_id in enumerate(row):
                         if node_id in updated_leaf_ids:

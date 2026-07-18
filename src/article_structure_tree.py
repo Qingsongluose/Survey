@@ -30,6 +30,7 @@ class ArticleNode:
     evidence_ids: List[str] = field(default_factory=list)
     content: str = ""
     content_hash: str = ""
+    figure_artifacts: List[Dict[str, object]] = field(default_factory=list)
     status: str = "planned"
     revision: int = 0
     created_version: int = 1
@@ -39,7 +40,7 @@ class ArticleNode:
 class ArticleStructureTree:
     """A stable, versioned tree for survey outline and generated content."""
 
-    schema_version = "1.0"
+    schema_version = "1.1"
     ROOT_ID = "article_root"
     NODE_TYPES = {"article", "section", "subsection"}
 
@@ -331,6 +332,15 @@ class ArticleStructureTree:
         node.status = "clean"
         node.updated_version = self.version
 
+    def set_figure_artifacts(
+        self, node_id: str, artifacts: Sequence[Dict[str, object]]
+    ) -> None:
+        node = self.nodes.get(node_id)
+        if node is None or node.node_type != "subsection":
+            raise ValueError(f"Figures must be attached to a subsection: {node_id}")
+        node.figure_artifacts = [dict(artifact) for artifact in artifacts]
+        node.updated_version = self.version
+
     def expand_update_targets(self, target_node_ids: Optional[Sequence[str]]) -> Set[str]:
         if not target_node_ids:
             return set(self.subsection_ids())
@@ -400,6 +410,16 @@ class ArticleStructureTree:
             "content_subsection_count": sum(bool(node.content.strip()) for node in subsections),
             "evidence_subsection_count": sum(bool(node.evidence_ids) for node in subsections),
             "evidence_assignment_count": sum(len(node.evidence_ids) for node in subsections),
+            "figure_count": sum(
+                len(node.figure_artifacts) for node in subsections
+            ),
+            "ready_figure_count": sum(
+                sum(
+                    str(figure.get("status", "")) == "clean"
+                    for figure in node.figure_artifacts
+                )
+                for node in subsections
+            ),
         }
 
     def to_markdown(self) -> str:
@@ -422,7 +442,8 @@ class ArticleStructureTree:
                 lines.append(
                     f"  - **{subsection.title}** `{subsection_id}` "
                     f"(status={subsection.status}, revision={subsection.revision}, "
-                    f"evidence={len(subsection.evidence_ids)})"
+                    f"evidence={len(subsection.evidence_ids)}, "
+                    f"figures={len(subsection.figure_artifacts)})"
                 )
                 if subsection.description:
                     lines.append(f"    - Purpose: {subsection.description}")

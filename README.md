@@ -14,9 +14,11 @@ Tree implementation documentation:
 - `docs/ONLINE_INCREMENTAL_UPDATE.md`: arXiv + SQLite + Delta FAISS + ResearchTree
   incremental update.
 
-API/model profiles are edited in `configs/providers.local.json`. Switch profiles
-with `--provider NAME`; the local file is ignored by git and keys are never
-written to experiment manifests.
+API/model profiles are edited in `configs/providers.local.json`. Text, raster
+image, and visual-inspection APIs are kept in separate `providers`,
+`image_providers`, and `vision_providers` blocks. Switch them with `--provider
+NAME`, `--image_provider NAME`, and `--vision_provider NAME`; the local file is
+ignored by git and keys are never written to experiment manifests.
 
 MESS is a paper-aligned implementation of Multimodal Evolutionary Survey Synthesis. The codebase is organized around the paper pipeline:
 
@@ -77,7 +79,11 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Fill in the API keys in `.env` or pass them on the command line. The code uses OpenAI-compatible chat completion endpoints.
+Fill each profile's `api_key` directly, or leave it empty and set the named
+`api_key_env` environment variable. Empty `active_image_provider` and
+`active_vision_provider` values keep figure generation and visual checking
+disabled. Text and vision endpoints use OpenAI-compatible Chat Completions;
+image profiles support the `openai_images` and `chat_completions` backends.
 
 The retrieval database is not included in this zip because it is large. Put these files under `database/`:
 
@@ -92,14 +98,22 @@ faiss_paper_title_embeddings.bin
 
 ```bash
 export MESS_API_KEY=your_text_api_key
-export MESS_IMAGE_API_KEY=your_image_api_key
 
 python main.py \
   --topic "large language model agents" \
   --saving_path ./new_output \
   --db_path ./database \
-  --model gpt-4o
+  --provider deepseek_official
 ```
+
+To enable configured raster figures and independent visual QA, set
+`active_image_provider` and `active_vision_provider` in the JSON or add
+`--image_provider openai_image --vision_provider openai_vision`.
+
+For online article updates, use the same profiles with
+`enable_article_figures=true` and `article_image_provider` in
+`configs/online.example.json`. The online path stores one figure artifact per
+affected subsection and reuses clean assets on repeated updates.
 
 For batch generation:
 

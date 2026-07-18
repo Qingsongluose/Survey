@@ -3,6 +3,7 @@ import re
 import requests
 import base64
 import json
+import hashlib
 import time
 from urllib.parse import urlparse
 
@@ -20,6 +21,8 @@ class IllustratorAgent:
         image_timeout: int = 180,
         max_images_per_topic: int = 0,
         inspector_model: str = "gpt-4o",
+        inspector_api_url: str = "",
+        inspector_api_key: str = "",
     ):
         self.api_model = api_model
         self.image_api_key = image_api_key
@@ -33,6 +36,8 @@ class IllustratorAgent:
         self.max_images_per_topic = max_images_per_topic
         self.inspector_model = inspector_model
         self.text_api_key = api_model._APIModel__api_key
+        self.inspector_api_url = inspector_api_url or self.api_url
+        self.inspector_api_key = inspector_api_key or self.text_api_key
 
     def _resolve_provider(self):
         if self.image_provider != "auto":
@@ -215,6 +220,8 @@ class IllustratorAgent:
             return False
 
     def inspect_image_for_errors(self, image_path, expected_words):
+        if not self.inspector_model:
+            return None
         print(f"    > [Vision Inspector Agent] Scanning ENTIRE image for text and formula errors...")
         try:
             with open(image_path, "rb") as image_file:
@@ -222,7 +229,7 @@ class IllustratorAgent:
             
             headers = {
                 "Content-Type": "application/json",
-                "Authorization": f"Bearer {self.text_api_key}"
+                "Authorization": f"Bearer {self.inspector_api_key}"
             }
             
             prompt = f"""
@@ -259,7 +266,12 @@ class IllustratorAgent:
                 "temperature": 0.1
             }
             
-            response = requests.post(self.api_url, headers=headers, json=payload, timeout=60)
+            response = requests.post(
+                self.inspector_api_url,
+                headers=headers,
+                json=payload,
+                timeout=60,
+            )
             response.raise_for_status()
             content = response.json()['choices'][0]['message']['content']
             
@@ -270,6 +282,280 @@ class IllustratorAgent:
         except Exception as e:
             print(f"    > [Vision Inspector Error] Failed to check image: {e}")
             return None
+
+    @staticmethod
+    def _strip_generated_figure_blocks(content):
+        return re.sub(
+            r"\s*<!-- MESS_FIGURE_START:.*?-->.*?<!-- MESS_FIGURE_END:.*?-->\s*",
+            "\n\n",
+            str(content or ""),
+            flags=re.DOTALL,
+        ).strip()
+
+    @staticmethod
+    def _parse_figure_plan(raw):
+        text = str(raw or "")
+        if "[NO_DIAGRAM]" in text.upper():
+            return None
+
+        def extract(tag, default=""):
+            match = re.search(
+                rf"\[{tag}\](.*?)\[/{tag}\]",
+                text,
+                re.DOTALL | re.IGNORECASE,
+            )
+            return match.group(1).strip() if match else default
+
+        structural_code = extract("STRUCTURAL_CODE")
+        image_prompt = extract("IMAGE_PROMPT")
+        caption = extract("CAPTION", "Figure: Structural overview.")
+        expected_words = extract("EXPECTED_WORDS")
+        if not structural_code or not image_prompt:
+            return None
+        return {
+            "structural_code": structural_code,
+            "image_prompt": image_prompt,
+            "caption": caption,
+            "expected_words": expected_words,
+        }
+
+    def _targeted_figure_prompt(
+        self,
+        topic,
+        section_name,
+        subsection_name,
+        subsection_description,
+        subsection_content,
+    ):
+        return f"""
+Topic: {topic}
+Section: {section_name}
+Subsection: {subsection_name}
+Subsection purpose: {subsection_description}
+
+Subsection text:
+<TEXT>
+{str(subsection_content or '')[:12000]}
+</TEXT>
+
+You are preparing one optional academic figure for this subsection. Return
+[NO_DIAGRAM] only when the text has no defensible mechanism, taxonomy, trend,
+comparison, or pipeline to visualize. Otherwise return exactly these blocks:
+
+[STRUCTURAL_CODE]
+Use one concise Mermaid mindmap/flowchart/xychart-beta, a Markdown
+comparison table, or LaTeX TikZ diagram. Keep labels short and only use facts
+supported by the subsection text.
+[/STRUCTURAL_CODE]
+
+[EXPECTED_WORDS]
+Comma-separated short labels that should remain legible in the raster figure.
+[/EXPECTED_WORDS]
+
+[IMAGE_PROMPT]
+Write a precise prompt for a professional scientific figure. Explain the
+layout, relationships, labels, and visual hierarchy. Do not invent numerical
+results or citations. End with: "professional academic figure, clean
+typography, high information density, suitable for a CVPR/AAAI survey".
+[/IMAGE_PROMPT]
+
+[CAPTION]
+One sentence caption beginning with "Figure:".
+[/CAPTION]
+"""
+
+    def enrich_targeted_subsections_with_diagrams(
+        self,
+        topic,
+        parsed_outline,
+        section_contents,
+        article_tree,
+        target_node_ids,
+        saving_path,
+    ):
+        """Generate at most one persistent figure for each dirty subsection.
+
+        Unlike the legacy section-wide method, this method never touches an
+        untargeted subsection. Figure metadata is stored on the corresponding
+        ArticleNode so online reruns can reuse an existing raster asset.
+        """
+
+        os.makedirs(os.path.join(saving_path, "fig"), exist_ok=True)
+        target_ids = set(str(node_id) for node_id in (target_node_ids or []))
+        node_locations = {}
+        for i, section_id in enumerate(article_tree.section_ids()):
+            for j, node_id in enumerate(article_tree.subsection_ids(section_id)):
+                node_locations[node_id] = (i, j, section_id)
+
+        generated_count = 0
+        events = []
+        for node_id in sorted(target_ids):
+            if node_id not in node_locations:
+                continue
+            i, j, section_id = node_locations[node_id]
+            node = article_tree.nodes[node_id]
+            base_content = self._strip_generated_figure_blocks(
+                section_contents[i][j]
+            )
+            source_hash = hashlib.sha256(
+                base_content.encode("utf-8")
+            ).hexdigest()
+            previous = next(
+                (
+                    figure
+                    for figure in node.figure_artifacts
+                    if str(figure.get("source_content_hash", "")) == source_hash
+                    and str(figure.get("status", "")) == "clean"
+                ),
+                None,
+            )
+            if previous:
+                previous_path = str(previous.get("path", ""))
+                if previous_path and os.path.exists(
+                    os.path.join(saving_path, previous_path)
+                ):
+                    section_contents[i][j] = self._figure_markdown(
+                        previous, base_content
+                    )
+                    events.append(
+                        {
+                            "node_id": node_id,
+                            "action": "reused",
+                            "figure_id": previous.get("figure_id", ""),
+                        }
+                    )
+                    continue
+
+            # Once the raster budget is exhausted, do not spend additional
+            # planning-model calls on the remaining affected leaves.
+            if (
+                self.max_images_per_topic > 0
+                and generated_count >= self.max_images_per_topic
+            ):
+                artifact = {
+                    "figure_id": f"fig_{node_id}_{source_hash[:12]}",
+                    "node_id": node_id,
+                    "status": "skipped_budget",
+                    "source_content_hash": source_hash,
+                    "revision": node.revision + 1,
+                }
+                article_tree.set_figure_artifacts(node_id, [artifact])
+                section_contents[i][j] = base_content
+                events.append({"node_id": node_id, "action": "skipped_budget"})
+                continue
+
+            raw_plan = self.api_model.chat(
+                self._targeted_figure_prompt(
+                    topic=topic,
+                    section_name=article_tree.nodes[section_id].title,
+                    subsection_name=node.title,
+                    subsection_description=node.description,
+                    subsection_content=base_content,
+                ),
+                temperature=0.2,
+            )
+            plan = self._parse_figure_plan(raw_plan)
+            figure_id = f"fig_{node_id}_{source_hash[:12]}"
+            if plan is None:
+                artifact = {
+                    "figure_id": figure_id,
+                    "node_id": node_id,
+                    "status": "no_diagram",
+                    "source_content_hash": source_hash,
+                    "revision": node.revision + 1,
+                }
+                article_tree.set_figure_artifacts(node_id, [artifact])
+                section_contents[i][j] = base_content
+                events.append({"node_id": node_id, "action": "no_diagram"})
+                continue
+
+            filename = f"{figure_id}.jpg"
+            relative_path = os.path.join("fig", filename).replace("\\", "/")
+            image_path = os.path.join(saving_path, relative_path)
+            generated_count += 1
+            success = self.call_image_api(plan["image_prompt"], image_path)
+            artifact = {
+                "figure_id": figure_id,
+                "node_id": node_id,
+                "status": "clean" if success else "failed",
+                "source_content_hash": source_hash,
+                "revision": node.revision + 1,
+                "path": relative_path,
+                "caption": plan["caption"],
+                "structural_code": plan["structural_code"],
+                "image_prompt": plan["image_prompt"],
+                "expected_words": plan["expected_words"],
+            }
+            if success and plan["expected_words"]:
+                vision_result = self.inspect_image_for_errors(
+                    image_path, plan["expected_words"]
+                )
+                artifact["vision_status"] = (
+                    "passed"
+                    if vision_result and "[PERFECT]" in vision_result
+                    else "needs_review"
+                    if vision_result
+                    else "not_run"
+                )
+                if vision_result:
+                    artifact["vision_result"] = vision_result
+            else:
+                artifact["vision_status"] = "not_run"
+            article_tree.set_figure_artifacts(node_id, [artifact])
+            section_contents[i][j] = self._figure_markdown(
+                artifact, base_content
+            )
+            events.append(
+                {
+                    "node_id": node_id,
+                    "action": "generated" if success else "failed",
+                    "figure_id": figure_id,
+                    "path": relative_path,
+                }
+            )
+
+        article_tree.generation_metadata["last_targeted_figure_generation"] = {
+            "target_node_ids": sorted(target_ids),
+            "events": events,
+            "generated_count": generated_count,
+        }
+        return section_contents
+
+    @staticmethod
+    def _figure_markdown(artifact, base_content):
+        status = str(artifact.get("status", ""))
+        figure_id = str(artifact.get("figure_id", "figure"))
+        lines = [
+            f"<!-- MESS_FIGURE_START:{figure_id} -->",
+            "",
+            f"**{artifact.get('caption', 'Figure: Structural overview.')}**",
+            "",
+        ]
+        if artifact.get("path") and status == "clean":
+            lines.extend(
+                [
+                    f"![Academic figure](./{artifact['path']})",
+                    "",
+                ]
+            )
+        elif status == "failed":
+            lines.extend(
+                [
+                    "*Raster figure generation failed; the structural view is retained.*",
+                    "",
+                ]
+            )
+        structural_code = str(artifact.get("structural_code", "")).strip()
+        if structural_code:
+            lines.extend(["*(Logical structure)*", "", structural_code, ""])
+        lines.extend(
+            [
+                f"<!-- MESS_FIGURE_END:{figure_id} -->",
+                "",
+                base_content,
+            ]
+        )
+        return "\n".join(lines).strip()
 
     def enrich_sections_with_diagrams(self, topic, parsed_outline, section_contents, saving_path):
         if not os.path.exists(saving_path):

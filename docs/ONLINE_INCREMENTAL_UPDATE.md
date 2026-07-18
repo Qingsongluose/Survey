@@ -94,8 +94,34 @@ stage.  Configure `seed_article_tree_path`, `active_article_tree_path`, and
 2. creates a new subsection/section for an unmatched paper;
 3. sends only affected subsection IDs to `subsectionWriter`, while preserving
    the content and stable IDs of unaffected leaves;
-4. writes a versioned article tree plus `*_survey.md` and
+4. optionally sends those same affected leaves to the configured
+   `IllustratorAgent`; each leaf gets at most one persistent figure artifact,
+   stored under `article_output_dir/fig/` and recorded in
+   `ArticleNode.figure_artifacts`;
+5. writes a versioned article tree plus `*_survey.md` and
    `*_references.json` before committing the arXiv watermark.
+
+Raster figures are opt-in because they may incur an additional API charge. Add
+the following fields to the online JSON after configuring the corresponding
+profiles in `providers.local.json`:
+
+```json
+{
+  "enable_article_figures": true,
+  "article_image_provider": "openai_image",
+  "article_vision_provider": "",
+  "article_max_figures_per_update": 1,
+  "article_image_timeout": 180
+}
+```
+
+`article_image_provider` selects an entry in `image_providers`; the optional
+vision provider only checks generated raster text and formulas. If a figure
+call fails, the structural Mermaid/TikZ/table view is retained and the
+artifact is marked `failed`, so a later affected update can retry it. If a
+later run sees the same subsection content and an existing clean raster, it
+reuses the file without another image API call. Unaffected subsections and
+their figure hashes are not touched.
 
 `--dry_run` deliberately stops before this stage, so it does not call the
 writing provider or mutate either active tree.

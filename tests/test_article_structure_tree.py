@@ -2,9 +2,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from src.agents.illustrator import IllustratorAgent
 from src.agents.writer import subsectionWriter
 from src.article_structure_tree import ArticleStructureTree
 from src.article_structure_router import ArticleStructureRouter
+from src.model import APIModel
 
 
 class _FakeDatabase:
@@ -44,6 +46,44 @@ class _FakeDatabase:
 class _FakeAPI:
     def batch_chat(self, prompts, temperature=0):
         return [f"generated content {index}" for index, _ in enumerate(prompts)]
+
+    def chat(self, prompt, temperature=0):
+        return """
+[STRUCTURAL_CODE]
+```mermaid
+flowchart TD
+  A[Input] --> B[Attention]
+```
+[/STRUCTURAL_CODE]
+[EXPECTED_WORDS]
+Input, Attention
+[/EXPECTED_WORDS]
+[IMAGE_PROMPT]
+A clean academic diagram of an attention mechanism.
+[/IMAGE_PROMPT]
+[CAPTION]
+Figure: Attention mechanism overview.
+[/CAPTION]
+"""
+
+
+class _FakeIllustrator(IllustratorAgent):
+    def __init__(self):
+        super().__init__(
+            APIModel("fake", "fake-key", "https://fake.example/v1/chat/completions"),
+            image_api_key="image-key",
+            image_model="fake-image",
+            image_api_url="https://fake.example/v1/images/generations",
+            image_provider="openai_images",
+            inspector_model="",
+        )
+        self.api_model = _FakeAPI()
+        self.calls = 0
+
+    def call_image_api(self, prompt, save_path):
+        self.calls += 1
+        Path(save_path).write_bytes(b"fake-image")
+        return True
 
 
 class ArticleStructureTreeTest(unittest.TestCase):
@@ -126,6 +166,44 @@ class ArticleStructureTreeTest(unittest.TestCase):
         self.assertEqual(tree.nodes["sub_0003"].content, "preserved sub_0003")
         self.assertEqual(writer.db.rank_calls, 1)
         self.assertIn("preserved sub_0002", result[4])
+
+    def test_targeted_figure_generation_is_persistent_and_local(self):
+        tree = self._tree()
+        tree.update_content("sub_0001", "Attention content")
+        tree.update_content("sub_0002", "Second content")
+        illustrator = _FakeIllustrator()
+
+        with tempfile.TemporaryDirectory() as directory:
+            matrix = tree.content_matrix()
+            illustrator.enrich_targeted_subsections_with_diagrams(
+                topic=tree.topic,
+                parsed_outline=tree.to_parsed_outline(),
+                section_contents=matrix,
+                article_tree=tree,
+                target_node_ids=["sub_0001"],
+                saving_path=directory,
+            )
+            tree.update_content("sub_0001", matrix[0][0])
+            tree.update_content("sub_0002", matrix[0][1])
+            self.assertIn("MESS_FIGURE_START", tree.nodes["sub_0001"].content)
+            self.assertEqual(tree.nodes["sub_0002"].figure_artifacts, [])
+            self.assertEqual(
+                tree.nodes["sub_0001"].figure_artifacts[0]["status"], "clean"
+            )
+
+            # Re-loading the persisted content reuses the same raster asset.
+            restored = ArticleStructureTree.from_dict(tree.to_dict())
+            matrix = restored.content_matrix()
+            illustrator.enrich_targeted_subsections_with_diagrams(
+                topic=restored.topic,
+                parsed_outline=restored.to_parsed_outline(),
+                section_contents=matrix,
+                article_tree=restored,
+                target_node_ids=["sub_0001"],
+                saving_path=directory,
+            )
+            self.assertEqual(illustrator.calls, 1)
+            self.assertIn("Academic figure", matrix[0][0])
 
     def test_semantic_router_matches_existing_subsection(self):
         tree = self._tree()

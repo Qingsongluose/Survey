@@ -109,6 +109,7 @@ class OnlineArticleTreeUpdater:
         rag_num: int = 12,
         subsection_len: int = 700,
         saving_path: str = "./new_output",
+        illustrator_agent=None,
     ) -> Dict[str, object]:
         routes, target_ids = self.route(tree, paper_ids)
         if not target_ids:
@@ -136,6 +137,7 @@ class OnlineArticleTreeUpdater:
             refining=True,
             reflection=True,
             saving_path=saving_path,
+            illustrator_agent=illustrator_agent,
             pre_retrieved_ids=list(dict.fromkeys(research_pool_ids)),
             article_tree=tree,
             target_article_node_ids=target_ids,
