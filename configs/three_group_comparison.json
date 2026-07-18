@@ -1,0 +1,51 @@
+{
+  "schema_version": "2.0",
+  "groups": [
+    {
+      "group_id": "tree0_wrtree0_main0",
+      "label": "双老树 baseline",
+      "entry_point": "main0.py",
+      "retrieval_mode": "tree",
+      "research_tree": "tree0",
+      "writing_tree": "wrtree0",
+      "main": "main0"
+    },
+    {
+      "group_id": "retree1_wrtree0_main0",
+      "label": "现有 EXP4 research-tree baseline",
+      "entry_point": "main0.py",
+      "retrieval_mode": "new_tree",
+      "research_tree": "retree1",
+      "writing_tree": "wrtree0",
+      "main": "main0"
+    },
+    {
+      "group_id": "retree2_wrtree1_main1",
+      "label": "2R+2W+2G six-expert system",
+      "entry_point": "main1.py",
+      "retrieval_mode": "six_expert",
+      "research_tree": "retree2",
+      "writing_tree": "wrtree1",
+      "main": "main1"
+    }
+  ],
+  "fairness_constraints": {
+    "same_topic": true,
+    "same_provider": true,
+    "same_tree_node_budget": true,
+    "same_tree_depth": true,
+    "same_branch_width": true,
+    "same_writing_lengths": true,
+    "retree1_is_frozen": true,
+    "main0_behavior_is_frozen": true,
+    "same_phase1_anchor_ids_exact_sequence": true,
+    "same_judge_model": true,
+    "same_judge_temperature": true,
+    "same_judge_sampling_limits": true,
+    "metrics": [
+      "deep_textual",
+      "lid_sdr",
+      "citation_precision_recall_f1"
+    ]
+  }
+}
