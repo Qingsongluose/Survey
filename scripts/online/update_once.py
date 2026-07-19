@@ -387,6 +387,18 @@ def main() -> int:
                     ),
                     saving_path=str(article_output_dir),
                     illustrator_agent=illustrator,
+                    max_supporting_evidence_per_subsection=int(
+                        config.get(
+                            "article_max_supporting_evidence_per_subsection",
+                            3,
+                        )
+                    ),
+                    max_supporting_evidence_owners=int(
+                        config.get("article_max_supporting_evidence_owners", 4)
+                    ),
+                    evidence_strategy=str(
+                        config.get("article_evidence_strategy", "phase_aware")
+                    ),
                 )
                 article_stem = (
                     f"{safe_topic}_online_article_v{article_tree.version:04d}"

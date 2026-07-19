@@ -117,6 +117,7 @@ class ArticleStructureRouter:
         if confident_match:
             node_id = str(best_subsection["node_id"])
             tree.attach_evidence(node_id, [str(paper_id)])
+            tree.claim_primary_evidence(node_id, [str(paper_id)])
             tree.mark_dirty([node_id])
             action = "matched_subsection"
             parent_id = tree.nodes[node_id].parent_id
@@ -145,6 +146,7 @@ class ArticleStructureRouter:
                 ),
             )
             tree.attach_evidence(node_id, [str(paper_id)], replace=True)
+            tree.claim_primary_evidence(node_id, [str(paper_id)])
             tree.mark_dirty([node_id])
 
         route = {

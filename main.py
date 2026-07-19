@@ -77,6 +77,11 @@ class MESSConfig:
     image_backend: str = "auto"
     image_size: str = "1536x1024"
     image_quality: str = "high"
+    image_timeout: int = 180
+    image_max_images: int = 0
+    max_supporting_evidence_per_subsection: int = 3
+    max_supporting_evidence_owners: int = 4
+    evidence_strategy: str = "phase_aware"
     image_provider_name: str = ""
     vision_model: str = ""
     vision_api_url: str = ""
@@ -142,6 +147,8 @@ class MESSEngine:
                 image_provider=self.config.image_backend,
                 image_size=self.config.image_size,
                 image_quality=self.config.image_quality,
+                image_timeout=self.config.image_timeout,
+                max_images_per_topic=self.config.image_max_images,
                 inspector_model=self.config.vision_model,
                 inspector_api_url=self.config.vision_api_url,
                 inspector_api_key=self.config.vision_api_key,
@@ -449,6 +456,13 @@ class MESSEngine:
                 )
             ),
             forced_article_evidence_ids=forced_article_evidence_ids,
+            max_supporting_evidence_per_subsection=(
+                self.config.max_supporting_evidence_per_subsection
+            ),
+            max_supporting_evidence_owners=(
+                self.config.max_supporting_evidence_owners
+            ),
+            evidence_strategy=self.config.evidence_strategy,
         )
         stage_timings["survey_writing"] = time.perf_counter() - writing_started
 
@@ -511,6 +525,16 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--image_model", default="", type=str, help="Optional image-profile override")
     parser.add_argument("--image_api_url", default="", type=str, help="Optional image-profile override")
     parser.add_argument("--image_api_key", default="", type=str, help="Optional image-profile override")
+    parser.add_argument("--image_max_images", default=0, type=int)
+    parser.add_argument("--image_timeout", default=180, type=int)
+    parser.add_argument("--max_supporting_evidence_per_subsection", default=3, type=int)
+    parser.add_argument("--max_supporting_evidence_owners", default=4, type=int)
+    parser.add_argument(
+        "--evidence_strategy",
+        default="phase_aware",
+        choices=["split_fields", "phase_aware", "hybrid"],
+        help="Evidence bookkeeping policy for article generation and online updates.",
+    )
     parser.add_argument("--vision_provider", default="", help="Profile in vision_providers")
     parser.add_argument("--db_path", default="./database", type=str)
     parser.add_argument("--embedding_model", default="nomic-ai/nomic-embed-text-v1", type=str)
@@ -663,6 +687,13 @@ def build_engine(args: argparse.Namespace) -> MESSEngine:
         image_backend=image_provider.backend if image_provider else "auto",
         image_size=image_provider.size if image_provider else "1536x1024",
         image_quality=image_provider.quality if image_provider else "high",
+        image_timeout=args.image_timeout,
+        image_max_images=args.image_max_images,
+        max_supporting_evidence_per_subsection=(
+            args.max_supporting_evidence_per_subsection
+        ),
+        max_supporting_evidence_owners=args.max_supporting_evidence_owners,
+        evidence_strategy=args.evidence_strategy,
         image_provider_name=image_provider.name if image_provider else "",
         vision_model=vision_provider.model if vision_provider else "",
         vision_api_url=vision_provider.api_url if vision_provider else "",

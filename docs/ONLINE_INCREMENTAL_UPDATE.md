@@ -15,9 +15,36 @@ ResearchTree pipeline is routed independently to the best existing subsection,
 or to an automatically created subsection when no match clears the threshold.
 Only inserted or content-updated papers enter the generation-side route; papers
 seen again through the overlap window are retained in the audit summary but do
-not trigger another subsection rewrite.  If a version update already belongs
-to one or more subsections, those owners are refreshed in place instead of
-moving the evidence to a new subsection.
+not trigger another subsection rewrite.  Evidence has two deliberately
+different roles in the article tree:
+
+- `primary_evidence_ids` is a one-owner map.  Every paper has at most one
+  primary subsection, and version updates invalidate only that subsection.
+- `generation_evidence_ids` is the context actually sent to the subsection
+  writer.
+- `supporting_evidence_ids` records cross-subsection support and is not used
+  to decide online invalidation.
+- `evidence_ids` remains a backward-compatible union view.
+
+This split preserves useful cross-subsection evidence without allowing one
+paper to fan out into dozens of online regeneration targets.  Trees written
+before schema `1.1` are migrated deterministically: the first subsection
+occurrence becomes the primary owner and the remaining occurrences stay
+supporting evidence.  If an otherwise empty subsection would lose all
+context because the soft per-paper support cap was reached, one fallback
+supporting paper is retained; this does not create an additional online target.
+
+The writer supports two evidence policies for experiments:
+
+- `split_fields`: persist independent primary, generation, and supporting
+  views; full generation keeps the top-`rag_num` context for every subsection.
+- `phase_aware`: keep the same full context during initial generation, but
+  compact only the targeted leaves during an online regeneration.
+- `hybrid`: use the explicit three views from `split_fields` together with the
+  phase-aware online context compaction.
+
+The latter is the lower-migration option; both policies use the same primary
+owner map for online routing.
 
 ## Storage
 
@@ -125,6 +152,17 @@ their figure hashes are not touched.
 
 `--dry_run` deliberately stops before this stage, so it does not call the
 writing provider or mutate either active tree.
+
+The article-update configuration can optionally override the supporting
+evidence bounds:
+
+```json
+{
+  "article_max_supporting_evidence_per_subsection": 3,
+  "article_max_supporting_evidence_owners": 4,
+  "article_evidence_strategy": "phase_aware"
+}
+```
 
 ## Scheduling on Windows
 
