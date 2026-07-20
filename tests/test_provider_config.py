@@ -5,7 +5,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from src.provider_config import resolve_provider
+from src.provider_config import (
+    resolve_image_provider,
+    resolve_provider,
+    resolve_vision_provider,
+)
 
 
 class ProviderConfigTest(unittest.TestCase):
@@ -70,7 +74,57 @@ class ProviderConfigTest(unittest.TestCase):
                     provider="missing", config_path=str(self._write_config(directory))
                 )
 
+    def test_optional_image_and_vision_profiles_are_disabled_by_default(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = self._write_config(directory)
+            self.assertIsNone(resolve_image_provider(config_path=str(path)))
+            self.assertIsNone(resolve_vision_provider(config_path=str(path)))
+
+    def test_image_and_vision_profiles_use_independent_keys(self):
+        with tempfile.TemporaryDirectory() as directory, patch.dict(
+            os.environ,
+            {
+                "TEST_IMAGE_KEY": "image-secret",
+                "TEST_VISION_KEY": "vision-secret",
+            },
+            clear=False,
+        ):
+            path = self._write_config(directory)
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            payload.update(
+                {
+                    "active_image_provider": "image_alpha",
+                    "image_providers": {
+                        "image_alpha": {
+                            "api_url": "https://image.example/v1/images/generations",
+                            "api_key_env": "TEST_IMAGE_KEY",
+                            "model": "image-model",
+                            "backend": "openai_images",
+                            "size": "1024x1024",
+                            "quality": "medium",
+                        }
+                    },
+                    "active_vision_provider": "vision_alpha",
+                    "vision_providers": {
+                        "vision_alpha": {
+                            "api_url": "https://vision.example/v1/chat/completions",
+                            "api_key_env": "TEST_VISION_KEY",
+                            "model": "vision-model",
+                        }
+                    },
+                }
+            )
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            image = resolve_image_provider(config_path=str(path))
+            vision = resolve_vision_provider(config_path=str(path))
+
+        self.assertEqual("image-model", image.model)
+        self.assertEqual("openai_images", image.backend)
+        self.assertEqual("image-secret", image.api_key)
+        self.assertNotIn("api_key", image.public_dict())
+        self.assertEqual("vision-model", vision.model)
+        self.assertEqual("vision-secret", vision.api_key)
+
 
 if __name__ == "__main__":
     unittest.main()
-

@@ -1,13 +1,14 @@
-# A Dual-Tree Framework for Deep and Online Literature Surveys
+# A Dual-Tree Framework with Role-Decoupled Evidence for Deep and Online Literature Surveys
 
 **Working title.** The final method name is still open.  This draft uses
 `DualTree-MESS` as a temporary name.
 
 > **Draft status.** This is a method-and-experiment draft for the AAAI
 > submission.  Results marked `[TBD]` are intentional placeholders.  The
-> preliminary online sanity run is included only to document what is already
-> executable; it is not a substitute for the controlled graph/tree comparison
-> and ablation study.
+> preliminary online and NLP runs are included only to document what is already
+> executable.  Single-run LLM-judge scores are not treated as definitive
+> evidence; the controlled graph/tree comparison, multi-run evaluation, and
+> ablation study remain required.
 
 ## Abstract
 
@@ -17,7 +18,9 @@ papers arrive.  These designs create two problems.  First, a subsection can
 receive many semantically similar papers without a persistent account of which
 limitation each paper addresses.  Second, an online update can change the
 evidence used by one paragraph while silently changing the global article
-organization.
+organization.  A further problem arises when one evidence list is reused for
+writing context, cross-subsection support, and update invalidation: reducing
+online fan-out can then unintentionally remove useful generation evidence.
 
 We present `DualTree-MESS`, a dual-tree framework for deep and online literature
 surveys.  The first tree, `ResearchTree`, represents limitation-to-solution
@@ -29,6 +32,11 @@ unmaintainable graph.  The second tree, `ArticleStructureTree`, represents the
 stable structure of the generated survey.  New or updated papers are routed to
 existing subsections by semantic matching or create a new subsection when no
 match is sufficiently confident.  Only affected subsections are regenerated.
+Within each article node, a hybrid evidence policy separates one-owner online
+invalidation (`primary_evidence_ids`), the evidence actually sent to the writer
+(`generation_evidence_ids`), and many-to-many cross-subsection support
+(`supporting_evidence_ids`).  Full generation retains a top-\(k\) context,
+whereas online regeneration compacts only the affected leaf.
 
 For online maintenance, we combine arXiv discovery, canonical paper IDs,
 SQLite metadata and watermark state, a Delta FAISS index, ResearchTree
@@ -38,10 +46,15 @@ regenerating the entire article.  On a preliminary real run over a
 vision-transformer topic, the system processed six newly discovered papers,
 expanded the article tree from 28 to 34 subsections, generated a complete
 updated survey, and performed an idempotent second run without additional
-writing calls.  A full-text DeepSurvey evaluation obtained a preliminary
-average of 4.57/5.0.  Controlled graph/tree comparisons, maintenance
-benchmarks, citation-ID binding, visual evaluation, and dataset/metric-table
-experiments remain to be completed.
+writing calls.  On a controlled NLP generation run with a frozen 29-subsection
+article structure, the hybrid policy retained eight generation papers per
+subsection, reduced an online target context to three papers, and routed a
+paper shared by 29 subsections to one primary update target.  Two evaluations
+of the same generated survey both obtained 4.86/5.0, although the dimension
+receiving the non-perfect score changed, exposing LLM-judge variance and a
+coarse-score ceiling effect.  Controlled graph/tree comparisons, maintenance
+benchmarks, citation-ID binding, visual evaluation, and multi-judge
+dataset/metric-table experiments remain to be completed.
 
 ## 1. Introduction
 
@@ -77,6 +90,13 @@ paragraph boundary, and a paragraph update does not require rebuilding the
 research trajectory.  The two structures communicate through paper IDs and
 selected evidence paths, not through a single highly coupled graph.
 
+We also separate evidence roles inside the article tree.  Primary ownership
+answers *which leaf is invalidated by a paper update*; generation evidence
+answers *which papers the writer reads*; supporting evidence answers *which
+other subsections a paper can inform*.  This distinction lets us preserve
+cross-subsection comparison context without turning shared evidence into
+global regeneration.
+
 ### Contributions
 
 This paper makes the following contributions.
@@ -90,7 +110,10 @@ This paper makes the following contributions.
 3. We implement an online maintenance pipeline combining arXiv discovery,
    SQLite idempotency and watermarks, Delta FAISS, ResearchTree updates, and
    ArticleStructureTree updates.
-4. We define a controlled evaluation protocol for content quality, structural
+4. We separate primary ownership, generation context, and supporting evidence,
+   and introduce a hybrid policy that preserves top-\(k\) evidence in full
+   generation while compacting only targeted online regeneration.
+5. We define a controlled evaluation protocol for content quality, structural
    coherence, retrieval evidence, update cost, and idempotent maintenance.
 
 ## 2. Problem Definition
@@ -114,6 +137,20 @@ The offline problem is:
 subject to a retrieval budget, a generation context budget, and structural
 constraints such as temporal validity and at most one primary parent per
 ResearchTree node.
+
+For each article subsection \(s\), we distinguish three evidence roles:
+
+\[
+E^{\mathrm{primary}}_s,\qquad
+E^{\mathrm{generation}}_s,\qquad
+E^{\mathrm{support}}_s.
+\]
+
+Primary ownership is globally unique for online invalidation, generation
+evidence is the bounded context sent to the writer, and supporting evidence is
+a many-to-many annotation layer.  A paper may therefore support multiple
+subsections without causing all of them to be regenerated when that paper is
+updated.
 
 The online problem introduces a sequence of paper arrivals
 \(\Delta\mathcal{P}_t\).  The system should update:
@@ -257,7 +294,9 @@ article itself.  It contains:
 - one stable article root;
 - stable section and subsection IDs;
 - titles and descriptions;
-- evidence paper IDs;
+- unique primary-owner paper IDs;
+- generation-context paper IDs;
+- cross-subsection supporting paper IDs;
 - generated content and content hashes;
 - clean/dirty status;
 - revision and creation versions;
@@ -267,6 +306,39 @@ The retrieval tree and article tree are intentionally not merged.  A research
 trajectory can support several article subsections, and an article subsection
 can summarize more than one trajectory.  The interface between them is the
 paper/evidence ID set and the route-aware evidence selector.
+
+The current article-tree schema is version `1.2`.  Loading an older artifact
+deterministically assigns the first evidence occurrence as the unique primary
+owner and migrates the legacy evidence list into generation/supporting views,
+so existing survey state remains usable.
+
+#### Hybrid evidence-role policy
+
+Using one evidence list for three responsibilities caused an important
+failure mode in an earlier implementation.  A paper shared by many
+subsections was interpreted as making every subsection dirty; restricting the
+same list to fix this fan-out then removed useful generation context.  We
+therefore maintain:
+
+```text
+primary_evidence_ids
+    unique owner used only for online invalidation
+
+generation_evidence_ids
+    papers actually placed in the writer context
+
+supporting_evidence_ids
+    many-to-many semantic support across subsections
+
+evidence_ids
+    backward-compatible union view only
+```
+
+During full generation, each subsection retains the top eight papers in the
+current controlled setting.  During a targeted online update, the hybrid
+policy keeps the full supporting annotation but sends only the primary paper
+and at most three supporting papers to the writer.  The limits are
+configuration parameters, not fixed claims.
 
 ### 3.5 Semantic Routing and Local Regeneration
 
@@ -309,9 +381,11 @@ or dirty empty subsection is included automatically.  The writer produces a
 new full-document artifact for convenience, but only target leaves receive
 new content and revision numbers in the ArticleStructureTree.
 
-If a paper already belongs to one or more article subsections, a later source
-version refreshes those existing owners in place rather than semantically
-moving the paper and leaving stale prose behind.
+If a paper supports several article subsections, a later source version
+refreshes only its unique primary owner.  Supporting annotations remain
+available to generation and analysis, but they do not create additional dirty
+leaves.  This prevents a paper shared across many subsections from triggering
+a near-global rewrite.
 
 ### 3.6 Online Incremental Maintenance
 
@@ -368,17 +442,21 @@ context tokens relative to graph retrieval and full article regeneration?
 **RQ4. Maintainability.** Can new papers be incorporated with local updates
 while preserving stable article structure and unchanged subsection content?
 
-**RQ5. Mechanism.** Which components—depth-first expansion, limitation
+**RQ5. Evidence roles.** Can primary ownership eliminate online fan-out while
+full-generation context preserves survey depth and comparison quality?
+
+**RQ6. Mechanism.** Which components—depth-first expansion, limitation
 judgment, route evidence, temporal strata, article routing, or Delta FAISS—are
 responsible for the observed gains?
 
 ### 4.2 Data and Reproducibility
 
 The current local MESS database contains 537,665 paper records and frozen
-title/abstract FAISS indices.  The primary topic is:
+title/abstract FAISS indices.  Two current development topics are:
 
 ```text
 Vision Transformers for Image Recognition
+Retrieval-Augmented Generation for Natural Language Processing
 ```
 
 The online sanity run used:
@@ -392,6 +470,21 @@ accepted papers: 6
 embedding: nomic-ai/nomic-embed-text-v1
 relation mode: supporting
 ```
+
+The controlled hybrid evidence run reused a frozen NLP ResearchTree and a
+frozen 29-subsection ArticleStructureTree:
+
+```text
+full-generation evidence per subsection: 8
+online target generation evidence: 3
+unique primary evidence papers: 11
+duplicate primary owners: 0
+shared-paper online targets: 1
+```
+
+The current regression suite contains 39 passing tests.  These engineering
+tests verify structural invariants and online behavior; they are not substitutes
+for the paper-level quality experiments.
 
 The final paper will report all topics, dates, provider/model profiles, random
 seeds where applicable, prompt versions, retrieval budgets, and API/token
@@ -419,6 +512,12 @@ Required baselines are:
    evidence.
 5. **Full regeneration online.** Every update rebuilds the article.
 6. **Local regeneration online.** The proposed changed-subsection update.
+7. **Single-list evidence.** Legacy evidence list jointly used for writing and
+   invalidation.
+8. **Split-fields evidence.** Explicit primary, generation, and supporting
+   fields without online context compaction.
+9. **Phase-aware evidence.** Full context offline and compact context online.
+10. **Hybrid evidence.** Explicit evidence roles plus phase-aware compaction.
 
 ### 4.4 Metrics
 
@@ -432,6 +531,8 @@ Required baselines are:
 - Research Gaps;
 - Future Work;
 - mean textual score;
+- repeated-judge mean and standard deviation;
+- dimension-level disagreement across repeated judgments;
 - human pairwise preference `[TBD]`.
 
 The visual metrics—CSA, VPC, VHA, and VID—will be evaluated separately with a
@@ -451,6 +552,10 @@ vision-capable judge.  DeepSeek text-only runs are not visual evaluations.
 - cross-link count and cross-link coverage;
 - subsection evidence coverage;
 - percentage of papers assigned to exactly one primary route.
+- generation-evidence assignments per subsection;
+- supporting-evidence owner multiplicity;
+- primary-owner duplication count;
+- update fan-out per changed paper.
 
 #### Maintenance and cost
 
@@ -479,6 +584,8 @@ final citation metric.
 The current implementation has completed a real online run for the
 vision-transformer topic:
 
+**Table 1. Preliminary online sanity run.**
+
 | Quantity | Preliminary value |
 |---|---:|
 | arXiv candidates discovered | 6 |
@@ -496,9 +603,51 @@ This table demonstrates end-to-end execution and idempotence.  It is not a
 controlled comparison and will be replaced or supplemented by the final
 multi-topic experiment.
 
-### 5.2 Graph versus Dual-Tree Comparison
+### 5.2 Controlled NLP Hybrid-Evidence Run
 
-**Table 2. Controlled graph/tree comparison.**
+We froze both the NLP ResearchTree and the 29-subsection article structure so
+that evidence policy, rather than outline variability, was the principal
+controlled factor.  Image generation was disabled for this textual
+comparison.
+
+**Table 2. Controlled NLP hybrid-evidence structure and routing.**
+
+| Quantity | Hybrid value |
+|---|---:|
+| article sections | 6 |
+| article subsections | 29 |
+| content-complete subsections | 29 |
+| evidence assignments | 232 |
+| generation-evidence assignments | 232 |
+| supporting-evidence assignments | 221 |
+| unique primary evidence papers | 11 |
+| duplicate primary owners | 0 |
+| generation papers per subsection in full generation | 8 |
+| generation papers in an online target probe | 3 |
+| raw locations for a shared probe paper | 29 |
+| online update targets for that paper | 1 |
+
+The same generated hybrid survey was evaluated twice by
+`deepseek-v4-pro`.  Both runs obtained a mean of 4.86/5.0, but the non-perfect
+dimension changed:
+
+**Table 3. Repeated LLM-judge evaluation of the same hybrid survey.**
+
+| Repetition | Objective | Coherence | Dataset/Metric | Comparison | Critical | Gaps | Future | Mean |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Hybrid judge run 1 | 5 | 5 | 5 | 4 | 5 | 5 | 5 | 4.86 |
+| Hybrid judge run 2 | 5 | 5 | 4 | 5 | 5 | 5 | 5 | 4.86 |
+
+This result supports the engineering goal—full generation retains its
+evidence context while online invalidation remains local—but it also
+demonstrates that integer LLM-judge dimensions have interpretation variance.
+Earlier single runs of split-fields and phase-aware variants each received
+5.00/5.0; these ceiling scores are recorded as diagnostics and are not treated
+as evidence that either method is objectively perfect.
+
+### 5.3 Graph versus Dual-Tree Comparison
+
+**Table 4. Controlled graph/tree comparison.**
 
 | Method | Objective | Coherence | Dataset/Metric | Comparison | Critical | Gaps | Future | Mean | Time | Tokens |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -506,9 +655,9 @@ multi-topic experiment.
 | MESS Tree | [TBD] | [TBD] | [TBD] | [TBD] | [TBD] | [TBD] | [TBD] | [TBD] | [TBD] | [TBD] |
 | DualTree-MESS | [TBD] | [TBD] | [TBD] | [TBD] | [TBD] | [TBD] | [TBD] | [TBD] | [TBD] | [TBD] |
 
-### 5.3 Online Maintenance Comparison
+### 5.4 Online Maintenance Comparison
 
-**Table 3. Full regeneration versus local update.**
+**Table 5. Full regeneration versus local update.**
 
 | Setting | Papers added | Subsections regenerated | Total subsections | API calls | Wall time | Unchanged hashes |
 |---|---:|---:|---:|---:|---:|---:|
@@ -519,9 +668,9 @@ The expected result is that local regeneration scales with affected
 subsections, while preserving stable section/subsection IDs and clean content
 outside the update targets.
 
-### 5.4 Failure and Recovery
+### 5.5 Failure and Recovery
 
-**Table 4. Idempotence and interrupted-run recovery.**
+**Table 6. Idempotence and interrupted-run recovery.**
 
 | Test | Expected | Observed |
 |---|---|---|
@@ -559,6 +708,10 @@ if the budget is limited.
 | G4 | No forced evidence | evidence injection for new papers | Are newly arrived papers reliably represented? |
 | G5 | No new-subsection creation | fallback-to-existing-only | Does automatic structure growth improve coverage? |
 | G6 | Full-pool RAG | route-aware evidence selector | Does path evidence reduce repeated or unrelated context? |
+| G7 | No primary ownership | one-owner invalidation map | How much online fan-out is caused by shared evidence? |
+| G8 | Single-list evidence cap | evidence-role separation | Does fixing fan-out by shrinking one shared list reduce survey depth? |
+| G9 | Split-fields only | phase-aware online compaction | Is explicit role separation sufficient without reducing target context? |
+| G10 | No dataset/metric table | structured comparison subsection | Does an explicit table improve coverage and comparison quality? |
 
 ### 6.3 P0 online ablations
 
@@ -569,6 +722,8 @@ if the budget is limited.
 | O3 | No watermark | committed synchronization state | Can updates resume safely after failure? |
 | O4 | No dirty tracking | affected subsection set | What is the cost of global regeneration? |
 | O5 | No stable IDs | persistent ArticleStructureTree IDs | Does online editing preserve article identity? |
+| O6 | All evidence locations are owners | unique primary owner | Does primary ownership reduce update fan-out? |
+| O7 | Full target context | online context compaction | How much latency/token cost is saved by hybrid compaction? |
 
 ### 6.4 P1 robustness and sensitivity studies
 
@@ -582,6 +737,8 @@ if the budget is limited.
 | S6 | route evidence budget \(\{4,8,12,20\}\) |
 | S7 | relation mode: supporting, embedding, verified LLM |
 | S8 | update batch size and overlap-window length |
+| S9 | full-generation evidence \(k\in\{4,8,12\}\), online target \(k\in\{2,3,4\}\) |
+| S10 | LLM-judge repetitions and alternative judge models |
 
 ## 7. Citation, Dataset, and Visual Evaluation Plan
 
@@ -592,11 +749,15 @@ matching.  This can map an ambiguous or hallucinated title to the wrong paper.
 The final version should instead pass evidence IDs through the writer:
 
 ```text
-ArticleStructureTree evidence_ids
+ArticleStructureTree generation_evidence_ids
   -> subsection prompt evidence records
   -> generated citation token tied to paper_id
   -> reference list from the same paper_id
 ```
+
+`primary_evidence_ids` must not be interpreted as the complete citation set:
+it identifies update ownership, whereas citations should be drawn from the
+generation evidence actually supplied to that subsection.
 
 The final citation experiment will report citation precision, citation recall,
 unknown-citation rate, duplicate-title rate, and paper-ID preservation after
@@ -604,10 +765,11 @@ online updates.
 
 ### 7.2 Dataset and metric table
 
-The current DeepSurvey judge assigned `2/5` to Dataset & Metric Coverage because
-datasets and metrics are mentioned in prose but not organized systematically.
-The final ArticleStructureTree should add a dedicated subsection or structured
-table covering:
+Dataset & Metric Coverage has varied from `2/5` to `5/5` across current
+generations and judgments.  In the repeated hybrid evaluation, the same text
+received `5/5` and `4/5` on two calls.  This variance shows that a prose-only
+LLM judgment is insufficient.  The final ArticleStructureTree should add a
+dedicated subsection or structured table covering:
 
 - dataset name and domain;
 - train/validation/test scale;
@@ -616,7 +778,7 @@ table covering:
 - representative methods;
 - reported results and comparability caveats.
 
-This change should be evaluated with the G7 dataset/metric-table ablation rather
+This change should be evaluated with the G10 dataset/metric-table ablation rather
 than silently changing the current score.
 
 ### 7.3 Visual evaluation
@@ -631,6 +793,21 @@ evaluation should score generated figures and rendered Mermaid diagrams on:
 
 Visual scores must be reported separately from the 7 textual DeepSurvey
 dimensions.
+
+### 7.4 LLM-judge reliability
+
+The current seven DeepSurvey dimensions use coarse integer scores.  The same
+model family is also used for generation, which may reward stylistic alignment
+and produce ceiling effects.  The final evaluation should therefore:
+
+1. run each textual judgment at least three times;
+2. report per-dimension mean, standard deviation, and disagreement;
+3. use a second independent judge model where budget permits;
+4. add deterministic checks for comparison tables, dataset/metric fields,
+   citation-ID preservation, and unknown citations;
+5. include human pairwise evaluation on a sampled subset.
+
+A single `5.00/5.0` result will not be used as the primary effectiveness claim.
 
 ## 8. Limitations
 
@@ -649,6 +826,12 @@ The current implementation has several limitations.
 7. API cost and latency remain relevant for large update batches; the current
    implementation prioritizes correctness and resumability over aggressive
    batching.
+8. Current hybrid evidence budgets (eight for full generation and three for an
+   online target) are preliminary and require sensitivity analysis.
+9. Repeated LLM-judge calls show dimension-level disagreement and ceiling
+   effects; multi-judge and deterministic evaluations are not yet complete.
+10. Several current ResearchTree edges are causal-support or embedding-backed
+    rather than independently verified by human annotators.
 
 ## 9. Conclusion
 
@@ -657,14 +840,18 @@ ResearchTree makes the retrieval trajectory explicit, depth-first, budgeted,
 and auditable.  ArticleStructureTree makes the generated article persistent,
 stable, and locally updateable.  SQLite, Delta FAISS, canonical IDs, and
 watermarks connect the two trees to an incremental arXiv ingestion loop.
+Role-decoupled article evidence prevents a many-to-many supporting relation
+from becoming a many-to-many update dependency.  The hybrid policy retains
+top-\(k\) evidence for full generation while compacting only an online target.
 
-The current system has completed an end-to-end real update and an idempotent
-repeat run.  The preliminary full-text DeepSurvey score matches the previously
-observed tree result, suggesting that the online and article-tree layers have
-not introduced a quality regression.  The next stage is controlled evaluation:
+The current system has completed an end-to-end real update, an idempotent
+repeat run, and a controlled NLP hybrid-evidence generation.  Repeated
+DeepSurvey judgments of the hybrid survey both averaged 4.86/5.0, while
+disagreeing on which dimension deserved a 4, so the result is encouraging but
+not a calibrated final score.  The next stage is controlled evaluation:
 graph/tree comparisons, depth and routing ablations, full-versus-local
-maintenance benchmarks, paper-ID citation binding, dataset/metric tables, and
-visual assessment.
+maintenance benchmarks, paper-ID citation binding, dataset/metric tables,
+multi-judge evaluation, and visual assessment.
 
 ## Appendix A. Implementation-to-Paper Mapping
 
@@ -675,6 +862,7 @@ visual assessment.
 | MESS-style causal tree construction | `src/agents/tree_builder.py` |
 | Route-aware evidence | `src/tree_evidence.py` |
 | Article structure IR | `src/article_structure_tree.py` |
+| Primary/generation/supporting evidence roles | `src/article_structure_tree.py`, `src/agents/writer.py` |
 | Semantic article routing | `src/article_structure_router.py` |
 | Research-to-article online bridge | `src/online/article_tree_updater.py` |
 | arXiv discovery | `src/online/arxiv_source.py` |
@@ -702,13 +890,30 @@ python scripts\online\update_once.py `
 python scripts\online\update_once.py `
   --config configs\online.example.json
 
+# Controlled NLP hybrid-evidence generation with frozen structures.
+python main.py `
+  --topic "Retrieval-Augmented Generation for Natural Language Processing" `
+  --provider deepseek_official `
+  --provider_config configs\providers.local.json `
+  --db_path D:\BJUT\AAAI2027\AutoSurvey\database `
+  --saving_path new_output\nlp_evidence_hybrid `
+  --retrieval_mode mess_tree `
+  --frozen_tree_path new_output\nlp_rag_tree_full\Retrieval_Augmented_Generation_for_Natural_Language_Processing_mess_tree_research_tree.json `
+  --frozen_article_tree_path new_output\nlp_rag_tree_full\Retrieval_Augmented_Generation_for_Natural_Language_Processing_mess_tree_article_tree.json `
+  --rag_num 8 `
+  --subsection_len 500 `
+  --max_supporting_evidence_per_subsection 3 `
+  --max_supporting_evidence_owners 4 `
+  --evidence_strategy hybrid
+
 # Full-text DeepSurvey evaluation.
 python scripts\evaluation\evaluation_deep.py `
-  --saving_path new_output\cv_vit_online_article_tree `
-  --topic Vision_Transformers_for_Image_Recognition_online_article_v0002_survey `
+  --saving_path new_output\nlp_evidence_hybrid `
+  --topic "Retrieval Augmented Generation for Natural Language Processing" `
   --model deepseek-v4-pro `
   --api_url https://api.deepseek.com/chat/completions `
-  --max_content_chars 200000
+  --max_content_chars 200000 `
+  --eval_tag hybrid
 ```
 
 ## References (placeholders)

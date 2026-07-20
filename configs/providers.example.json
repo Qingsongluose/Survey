@@ -1,18 +1,163 @@
 {
-  "active_provider": "primary",
+  "active_provider": "deepseek_official",
   "providers": {
-    "primary": {
-      "api_url": "https://your-openai-compatible-host/v1/chat/completions",
+    "deepseek_official": {
+      "description": "Current default. DeepSeek official OpenAI-compatible endpoint.",
+      "api_url": "https://api.deepseek.com/chat/completions",
       "api_key": "",
       "api_key_env": "MESS_API_KEY",
-      "model": "your-model-name"
+      "model": "deepseek-v4-pro"
     },
-    "second_model": {
-      "api_url": "https://another-host/v1/chat/completions",
+    "deepseek_fast": {
+      "description": "Second DeepSeek profile; the two profiles may share the same key.",
+      "api_url": "https://api.deepseek.com/chat/completions",
       "api_key": "",
-      "api_key_env": "SECOND_MODEL_API_KEY",
-      "model": "another-model-name"
+      "api_key_env": "MESS_API_KEY",
+      "model": "deepseek-v4-flash"
+    },
+    "ablation_model_1": {
+      "description": "Backward-compatible alias for earlier experiment commands.",
+      "api_url": "https://api.deepseek.com/chat/completions",
+      "api_key": "",
+      "api_key_env": "MESS_API_KEY",
+      "model": "deepseek-v4-pro"
+    },
+    "openai": {
+      "description": "OpenAI Chat Completions-compatible text model.",
+      "api_url": "https://api.openai.com/v1/chat/completions",
+      "api_key": "",
+      "api_key_env": "OPENAI_API_KEY",
+      "model": "REPLACE_OPENAI_MODEL"
+    },
+    "gemini": {
+      "description": "Google Gemini through its official OpenAI-compatible endpoint.",
+      "api_url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+      "api_key": "",
+      "api_key_env": "GEMINI_API_KEY",
+      "model": "REPLACE_GEMINI_MODEL"
+    },
+    "qwen_dashscope": {
+      "description": "Alibaba Cloud Model Studio / DashScope OpenAI-compatible text endpoint.",
+      "api_url": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+      "api_key": "",
+      "api_key_env": "DASHSCOPE_API_KEY",
+      "model": "REPLACE_QWEN_MODEL"
+    },
+    "glm_bigmodel": {
+      "description": "Zhipu BigModel OpenAI-compatible text endpoint.",
+      "api_url": "https://open.bigmodel.cn/api/paas/v4/chat/completions",
+      "api_key": "",
+      "api_key_env": "GLM_API_KEY",
+      "model": "REPLACE_GLM_MODEL"
+    },
+    "kimi_moonshot": {
+      "description": "Moonshot/Kimi Chat Completions endpoint.",
+      "api_url": "https://api.moonshot.cn/v1/chat/completions",
+      "api_key": "",
+      "api_key_env": "MOONSHOT_API_KEY",
+      "model": "REPLACE_KIMI_MODEL"
+    },
+    "siliconflow": {
+      "description": "SiliconFlow OpenAI-compatible endpoint; set a model available in your account.",
+      "api_url": "https://api.siliconflow.cn/v1/chat/completions",
+      "api_key": "",
+      "api_key_env": "SILICONFLOW_API_KEY",
+      "model": "REPLACE_SILICONFLOW_MODEL"
+    },
+    "openrouter": {
+      "description": "OpenRouter unified endpoint; model must include its provider prefix.",
+      "api_url": "https://openrouter.ai/api/v1/chat/completions",
+      "api_key": "",
+      "api_key_env": "OPENROUTER_API_KEY",
+      "model": "REPLACE_OPENROUTER_MODEL"
+    },
+    "custom_1": {
+      "description": "Any other OpenAI Chat Completions-compatible service.",
+      "api_url": "REPLACE_CUSTOM_API_URL",
+      "api_key": "",
+      "api_key_env": "CUSTOM_MODEL_1_API_KEY",
+      "model": "REPLACE_CUSTOM_MODEL_NAME"
+    },
+    "custom_2": {
+      "description": "A second custom/ablation service.",
+      "api_url": "REPLACE_CUSTOM_API_URL",
+      "api_key": "",
+      "api_key_env": "CUSTOM_MODEL_2_API_KEY",
+      "model": "REPLACE_CUSTOM_MODEL_NAME"
+    }
+  },
+  "active_image_provider": "",
+  "image_providers": {
+    "openai_image": {
+      "description": "OpenAI Images API for raster academic figures.",
+      "api_url": "https://api.openai.com/v1/images/generations",
+      "api_key": "",
+      "api_key_env": "OPENAI_API_KEY",
+      "model": "gpt-image-2",
+      "backend": "openai_images",
+      "size": "1536x1024",
+      "quality": "high"
+    },
+    "compatible_image_1": {
+      "description": "OpenAI Images-compatible proxy or third-party image service.",
+      "api_url": "REPLACE_IMAGE_API_URL",
+      "api_key": "",
+      "api_key_env": "IMAGE_MODEL_1_API_KEY",
+      "model": "REPLACE_IMAGE_MODEL_NAME",
+      "backend": "openai_images",
+      "size": "1536x1024",
+      "quality": "high"
+    },
+    "chat_image_1": {
+      "description": "Image service exposed through a chat-completions-style endpoint.",
+      "api_url": "REPLACE_IMAGE_CHAT_API_URL",
+      "api_key": "",
+      "api_key_env": "IMAGE_CHAT_MODEL_1_API_KEY",
+      "model": "REPLACE_IMAGE_MODEL_NAME",
+      "backend": "chat_completions",
+      "size": "1536x1024",
+      "quality": "high"
+    },
+    "chat_image_2": {
+      "description": "Second chat-completions-style image service.",
+      "api_url": "REPLACE_IMAGE_CHAT_API_URL",
+      "api_key": "",
+      "api_key_env": "IMAGE_CHAT_MODEL_2_API_KEY",
+      "model": "REPLACE_IMAGE_MODEL_NAME",
+      "backend": "chat_completions",
+      "size": "1536x1024",
+      "quality": "high"
+    }
+  },
+  "active_vision_provider": "",
+  "vision_providers": {
+    "openai_vision": {
+      "description": "OpenAI-compatible multimodal model used only to inspect generated figures.",
+      "api_url": "https://api.openai.com/v1/chat/completions",
+      "api_key": "",
+      "api_key_env": "OPENAI_API_KEY",
+      "model": "REPLACE_OPENAI_VISION_MODEL"
+    },
+    "gemini_vision": {
+      "description": "Gemini multimodal model through the official OpenAI-compatible endpoint.",
+      "api_url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+      "api_key": "",
+      "api_key_env": "GEMINI_API_KEY",
+      "model": "REPLACE_GEMINI_VISION_MODEL"
+    },
+    "qwen_vision": {
+      "description": "Qwen-VL through the DashScope OpenAI-compatible endpoint.",
+      "api_url": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+      "api_key": "",
+      "api_key_env": "DASHSCOPE_API_KEY",
+      "model": "REPLACE_QWEN_VISION_MODEL"
+    },
+    "custom_vision": {
+      "description": "Any OpenAI-compatible multimodal chat endpoint.",
+      "api_url": "REPLACE_VISION_API_URL",
+      "api_key": "",
+      "api_key_env": "CUSTOM_VISION_API_KEY",
+      "model": "REPLACE_VISION_MODEL_NAME"
     }
   }
 }
-

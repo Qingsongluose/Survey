@@ -24,7 +24,11 @@ from src.database import database
 from src.latex_converter import MD2LatexConverter
 from src.model import APIModel
 from src.new_research_tree import EXP4TreeResearcher, NewResearchTree
-from src.provider_config import resolve_provider
+from src.provider_config import (
+    resolve_image_provider,
+    resolve_provider,
+    resolve_vision_provider,
+)
 from src.research_tree import ResearchTree
 from src.tree_evidence import TreeEvidenceRouter
 
@@ -76,6 +80,21 @@ class MESSConfig:
     article_section_match_threshold: float = 0.35
     article_match_margin: float = 0.02
     provider_name: str = "legacy"
+    image_model: str = "qwen-image-2.0-2026-03-03"
+    image_api_url: str = ""
+    image_backend: str = "auto"
+    image_size: str = "1536x1024"
+    image_quality: str = "high"
+    image_timeout: int = 180
+    image_max_images: int = 0
+    max_supporting_evidence_per_subsection: int = 3
+    max_supporting_evidence_owners: int = 4
+    evidence_strategy: str = "phase_aware"
+    image_provider_name: str = ""
+    vision_model: str = ""
+    vision_api_url: str = ""
+    vision_api_key: str = field(default="", repr=False)
+    vision_provider_name: str = ""
 
 
 def setup_logger() -> logging.Logger:
@@ -136,7 +155,20 @@ class MESSEngine:
             database=self.db,
         )
         self.illustrator = (
-            IllustratorAgent(self.api_model, image_api_key=self.config.image_api_key)
+            IllustratorAgent(
+                self.api_model,
+                image_api_key=self.config.image_api_key,
+                image_model=self.config.image_model,
+                image_api_url=self.config.image_api_url,
+                image_provider=self.config.image_backend,
+                image_size=self.config.image_size,
+                image_quality=self.config.image_quality,
+                image_timeout=self.config.image_timeout,
+                max_images_per_topic=self.config.image_max_images,
+                inspector_model=self.config.vision_model,
+                inspector_api_url=self.config.vision_api_url,
+                inspector_api_key=self.config.vision_api_key,
+            )
             if self.config.image_api_key
             else None
         )
@@ -480,6 +512,13 @@ class MESSEngine:
                 )
             ),
             forced_article_evidence_ids=forced_article_evidence_ids,
+            max_supporting_evidence_per_subsection=(
+                self.config.max_supporting_evidence_per_subsection
+            ),
+            max_supporting_evidence_owners=(
+                self.config.max_supporting_evidence_owners
+            ),
+            evidence_strategy=self.config.evidence_strategy,
         )
         stage_timings["survey_writing"] = time.perf_counter() - writing_started
 
@@ -551,9 +590,64 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--model", default="", type=str, help="Optional profile override")
     parser.add_argument("--api_url", default="", type=str, help="Optional profile override")
     parser.add_argument("--api_key", default="", type=str, help="Optional profile override")
-    parser.add_argument("--image_api_key", default=os.environ.get("MESS_IMAGE_API_KEY", ""), type=str)
     parser.add_argument(
-        "--db_path", default=str(LOCAL_PATHS.database_dir), type=str
+        "--image_provider",
+        default="",
+        help="Profile in image_providers",
+    )
+    parser.add_argument(
+        "--image_model",
+        default="",
+        type=str,
+        help="Optional image-profile override",
+    )
+    parser.add_argument(
+        "--image_api_url",
+        default="",
+        type=str,
+        help="Optional image-profile override",
+    )
+    parser.add_argument(
+        "--image_api_key",
+        default="",
+        type=str,
+        help="Optional image-profile override",
+    )
+    parser.add_argument(
+        "--image_max_images",
+        default=0,
+        type=int,
+    )
+    parser.add_argument(
+        "--image_timeout",
+        default=180,
+        type=int,
+    )
+    parser.add_argument(
+        "--max_supporting_evidence_per_subsection",
+        default=3,
+        type=int,
+    )
+    parser.add_argument(
+        "--max_supporting_evidence_owners",
+        default=4,
+        type=int,
+    )
+    parser.add_argument(
+        "--evidence_strategy",
+        default="phase_aware",
+        choices=["split_fields", "phase_aware", "hybrid"],
+        help="Evidence bookkeeping policy for article generation and online updates.",
+    )
+    parser.add_argument(
+        "--vision_provider",
+        default="",
+        help="Profile in vision_providers",
+    )
+    parser.add_argument(
+        "--db_path",
+        default=str(LOCAL_PATHS.database_dir),
+        type=str,
     )
     parser.add_argument("--embedding_model", default="nomic-ai/nomic-embed-text-v1", type=str)
     parser.add_argument("--rag_num", default=60, type=int)
@@ -668,6 +762,17 @@ def build_engine(args: argparse.Namespace) -> MESSEngine:
             api_url_override=args.api_url,
             api_key_override=args.api_key,
         )
+        image_provider = resolve_image_provider(
+            provider=args.image_provider,
+            config_path=args.provider_config,
+            model_override=args.image_model,
+            api_url_override=args.image_api_url,
+            api_key_override=args.image_api_key,
+        )
+        vision_provider = resolve_vision_provider(
+            provider=args.vision_provider,
+            config_path=args.provider_config,
+        )
     except ValueError as exc:
         raise SystemExit(str(exc)) from exc
     os.environ["CUDA_VISIBLE_DEVICES"] = args.gpu
@@ -677,7 +782,7 @@ def build_engine(args: argparse.Namespace) -> MESSEngine:
         model_name=provider.model,
         api_url=provider.api_url,
         api_key=provider.api_key,
-        image_api_key=args.image_api_key,
+        image_api_key=image_provider.api_key if image_provider else "",
         db_path=args.db_path,
         embedding_model=args.embedding_model,
         rag_num=args.rag_num,
@@ -717,6 +822,23 @@ def build_engine(args: argparse.Namespace) -> MESSEngine:
         article_section_match_threshold=args.article_section_match_threshold,
         article_match_margin=args.article_match_margin,
         provider_name=provider.name,
+        image_model=image_provider.model if image_provider else "",
+        image_api_url=image_provider.api_url if image_provider else "",
+        image_backend=image_provider.backend if image_provider else "auto",
+        image_size=image_provider.size if image_provider else "1536x1024",
+        image_quality=image_provider.quality if image_provider else "high",
+        image_timeout=args.image_timeout,
+        image_max_images=args.image_max_images,
+        max_supporting_evidence_per_subsection=(
+            args.max_supporting_evidence_per_subsection
+        ),
+        max_supporting_evidence_owners=args.max_supporting_evidence_owners,
+        evidence_strategy=args.evidence_strategy,
+        image_provider_name=image_provider.name if image_provider else "",
+        vision_model=vision_provider.model if vision_provider else "",
+        vision_api_url=vision_provider.api_url if vision_provider else "",
+        vision_api_key=vision_provider.api_key if vision_provider else "",
+        vision_provider_name=vision_provider.name if vision_provider else "",
     )
     return MESSEngine(config)
 

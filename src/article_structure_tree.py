@@ -28,8 +28,12 @@ class ArticleNode:
     parent_id: Optional[str] = None
     order: int = 0
     evidence_ids: List[str] = field(default_factory=list)
+    primary_evidence_ids: List[str] = field(default_factory=list)
+    generation_evidence_ids: List[str] = field(default_factory=list)
+    supporting_evidence_ids: List[str] = field(default_factory=list)
     content: str = ""
     content_hash: str = ""
+    figure_artifacts: List[Dict[str, object]] = field(default_factory=list)
     status: str = "planned"
     revision: int = 0
     created_version: int = 1
@@ -39,7 +43,7 @@ class ArticleNode:
 class ArticleStructureTree:
     """A stable, versioned tree for survey outline and generated content."""
 
-    schema_version = "1.0"
+    schema_version = "1.2"
     ROOT_ID = "article_root"
     NODE_TYPES = {"article", "section", "subsection"}
 
@@ -150,6 +154,10 @@ class ArticleStructureTree:
         tree.source_outline = str(payload.get("source_outline", ""))
         tree.generation_metadata = dict(payload.get("generation_metadata", {}))
         tree.update_log = list(payload.get("update_log", []))
+        migrated_owner_count = tree.rebuild_primary_evidence_ownership()
+        if migrated_owner_count:
+            tree.generation_metadata["primary_ownership_migrated"] = True
+        tree.migrate_evidence_roles()
         errors = tree.validate()
         if errors:
             raise ValueError(f"Invalid article structure tree: {errors}")
@@ -204,6 +212,24 @@ class ArticleStructureTree:
     def evidence_matrix(self) -> List[List[List[str]]]:
         return [
             [list(self.nodes[node_id].evidence_ids) for node_id in row]
+            for row in self.subsection_node_ids_matrix()
+        ]
+
+    def generation_evidence_matrix(self) -> List[List[List[str]]]:
+        """Return the evidence view intended for subsection writing.
+
+        Trees produced before schema 1.2 have no dedicated generation view;
+        those nodes are transparently backed by the legacy ``evidence_ids``.
+        """
+
+        return [
+            [
+                list(
+                    self.nodes[node_id].generation_evidence_ids
+                    or self.nodes[node_id].evidence_ids
+                )
+                for node_id in row
+            ]
             for row in self.subsection_node_ids_matrix()
         ]
 
@@ -318,6 +344,71 @@ class ArticleStructureTree:
         )
         node.updated_version = self.version
 
+    def migrate_evidence_roles(self) -> None:
+        """Populate explicit generation/supporting views for legacy trees."""
+
+        for node_id in self.subsection_ids():
+            node = self.nodes[node_id]
+            union = list(
+                dict.fromkeys(
+                    [
+                        *node.evidence_ids,
+                        *node.generation_evidence_ids,
+                        *node.supporting_evidence_ids,
+                        *node.primary_evidence_ids,
+                    ]
+                )
+            )
+            if not node.generation_evidence_ids:
+                node.generation_evidence_ids = list(node.evidence_ids)
+            if not node.supporting_evidence_ids:
+                node.supporting_evidence_ids = [
+                    paper_id
+                    for paper_id in union
+                    if paper_id not in node.primary_evidence_ids
+                ]
+            node.evidence_ids = union
+
+    def set_evidence_roles(
+        self,
+        node_id: str,
+        generation_ids: Sequence[str],
+        supporting_ids: Optional[Sequence[str]] = None,
+        replace: bool = True,
+    ) -> None:
+        """Persist independent generation and supporting evidence views."""
+
+        node = self.nodes.get(node_id)
+        if node is None or node.node_type != "subsection":
+            raise ValueError(f"Evidence must be attached to a subsection: {node_id}")
+        generation = list(
+            dict.fromkeys(str(paper_id) for paper_id in generation_ids if str(paper_id))
+        )
+        supporting = list(
+            dict.fromkeys(
+                str(paper_id)
+                for paper_id in (supporting_ids or [])
+                if str(paper_id)
+            )
+        )
+        if not replace:
+            generation = list(dict.fromkeys(node.generation_evidence_ids + generation))
+            supporting = list(
+                dict.fromkeys(node.supporting_evidence_ids + supporting)
+            )
+        node.generation_evidence_ids = generation
+        node.supporting_evidence_ids = supporting
+        node.evidence_ids = list(
+            dict.fromkeys(
+                [
+                    *node.primary_evidence_ids,
+                    *generation,
+                    *supporting,
+                ]
+            )
+        )
+        node.updated_version = self.version
+
     def update_content(self, node_id: str, content: str) -> None:
         node = self.nodes.get(node_id)
         if node is None or node.node_type != "subsection":
@@ -329,6 +420,193 @@ class ArticleStructureTree:
         node.content = content
         node.content_hash = content_hash
         node.status = "clean"
+        node.updated_version = self.version
+
+    def primary_evidence_locations(self) -> Dict[str, str]:
+        locations: Dict[str, str] = {}
+        for node_id in self.subsection_ids():
+            node = self.nodes[node_id]
+            for paper_id in node.primary_evidence_ids:
+                locations.setdefault(str(paper_id), node_id)
+        return locations
+
+    def rebuild_primary_evidence_ownership(self) -> int:
+        """Migrate legacy shared evidence lists to one deterministic owner.
+
+        ``evidence_ids`` remains a many-to-many supporting-evidence view.
+        ``primary_evidence_ids`` is the unique owner map used by online
+        invalidation and citation-aware future upgrades.
+        """
+
+        owners: Dict[str, str] = {}
+        for node_id in self.subsection_ids():
+            node = self.nodes[node_id]
+            cleaned_primary: List[str] = []
+            for paper_id in node.primary_evidence_ids:
+                paper_id = str(paper_id)
+                if (
+                    paper_id
+                    and paper_id in node.evidence_ids
+                    and paper_id not in owners
+                ):
+                    owners[paper_id] = node_id
+                    cleaned_primary.append(paper_id)
+            node.primary_evidence_ids = cleaned_primary
+
+        assigned = 0
+        for node_id in self.subsection_ids():
+            node = self.nodes[node_id]
+            for paper_id in node.evidence_ids:
+                paper_id = str(paper_id)
+                if paper_id and paper_id not in owners:
+                    owners[paper_id] = node_id
+                    node.primary_evidence_ids.append(paper_id)
+                    assigned += 1
+        return assigned
+
+    def claim_primary_evidence(
+        self, node_id: str, paper_ids: Sequence[str], replace: bool = False
+    ) -> None:
+        node = self.nodes.get(node_id)
+        if node is None or node.node_type != "subsection":
+            raise ValueError(
+                f"Primary evidence must be attached to a subsection: {node_id}"
+            )
+        incoming = list(dict.fromkeys(str(paper_id) for paper_id in paper_ids if str(paper_id)))
+        for current_id in self.subsection_ids():
+            if current_id == node_id:
+                continue
+            current = self.nodes[current_id]
+            current.primary_evidence_ids = [
+                paper_id
+                for paper_id in current.primary_evidence_ids
+                if paper_id not in incoming
+            ]
+        if replace:
+            node.primary_evidence_ids = incoming
+        else:
+            node.primary_evidence_ids = list(
+                dict.fromkeys(node.primary_evidence_ids + incoming)
+            )
+        node.evidence_ids = list(dict.fromkeys(node.evidence_ids + incoming))
+        node.updated_version = self.version
+
+    def assign_primary_evidence(
+        self, candidate_ids_by_node: Dict[str, Sequence[str]]
+    ) -> Dict[str, str]:
+        """Assign newly retrieved candidates to one owner by ranked position."""
+
+        owners = self.primary_evidence_locations()
+        ranked_candidates: Dict[str, List[tuple[int, str]]] = {}
+        for node_id, paper_ids in candidate_ids_by_node.items():
+            if node_id not in self.nodes:
+                continue
+            for rank, paper_id in enumerate(
+                list(dict.fromkeys(str(item) for item in paper_ids if str(item)))
+            ):
+                ranked_candidates.setdefault(paper_id, []).append((rank, node_id))
+
+        node_order = {
+            node_id: index for index, node_id in enumerate(self.subsection_ids())
+        }
+        # First guarantee coverage: give each subsection one unclaimed paper
+        # when the candidate pool contains enough distinct evidence.
+        for node_id in self.subsection_ids():
+            if node_id not in candidate_ids_by_node:
+                continue
+            for paper_id in dict.fromkeys(
+                str(item)
+                for item in candidate_ids_by_node[node_id]
+                if str(item)
+            ):
+                if paper_id not in owners:
+                    self.claim_primary_evidence(node_id, [paper_id])
+                    owners[paper_id] = node_id
+                    break
+
+        for paper_id, candidates in ranked_candidates.items():
+            if paper_id in owners:
+                continue
+            winner_rank, winner_id = min(
+                candidates,
+                key=lambda item: (item[0], node_order.get(item[1], 10**9)),
+            )
+            del winner_rank
+            self.claim_primary_evidence(winner_id, [paper_id])
+            owners[paper_id] = winner_id
+
+        for node_id in candidate_ids_by_node:
+            if node_id not in self.nodes:
+                continue
+            node = self.nodes[node_id]
+            candidate_set = set(str(item) for item in candidate_ids_by_node[node_id])
+            node.primary_evidence_ids = [
+                paper_id
+                for paper_id in node.primary_evidence_ids
+                if paper_id in node.evidence_ids
+                and (paper_id in candidate_set or owners.get(paper_id) == node_id)
+            ]
+        return owners
+
+    def compact_evidence_assignments(
+        self,
+        max_supporting_evidence_per_subsection: int = 3,
+        max_supporting_evidence_owners: int = 4,
+    ) -> Dict[str, int]:
+        """Bound supporting evidence while preserving every primary owner."""
+
+        owners = self.primary_evidence_locations()
+        support_counts: Dict[str, int] = {}
+        assignment_count = 0
+        for node_id in self.subsection_ids():
+            node = self.nodes[node_id]
+            primary_ids = [
+                paper_id for paper_id in node.primary_evidence_ids
+                if paper_id in node.evidence_ids
+            ]
+            supporting_ids: List[str] = []
+            support_limit = max(0, int(max_supporting_evidence_per_subsection))
+            owner_limit = max(1, int(max_supporting_evidence_owners))
+            candidates = list(dict.fromkeys(node.evidence_ids))
+            # Do not leave a subsection context-less merely because the same
+            # candidate has already reached the global supporting-owner cap.
+            # This first fallback is a soft cap; online invalidation still
+            # follows the unique primary owner.
+            if support_limit and not primary_ids and candidates:
+                fallback = candidates[0]
+                supporting_ids.append(fallback)
+                support_counts[fallback] = support_counts.get(fallback, 0) + 1
+            for paper_id in candidates:
+                if paper_id in primary_ids or paper_id in supporting_ids:
+                    continue
+                if len(supporting_ids) >= support_limit:
+                    break
+                if support_counts.get(paper_id, 0) >= owner_limit:
+                    continue
+                supporting_ids.append(paper_id)
+                support_counts[paper_id] = support_counts.get(paper_id, 0) + 1
+            node.evidence_ids = list(dict.fromkeys(primary_ids + supporting_ids))
+            assignment_count += len(node.evidence_ids)
+        self.generation_metadata["evidence_assignment_policy"] = {
+            "primary_owner_count": len(owners),
+            "max_supporting_evidence_per_subsection": int(
+                max_supporting_evidence_per_subsection
+            ),
+            "max_supporting_evidence_owners": int(max_supporting_evidence_owners),
+        }
+        return {
+            "primary_owner_count": len(owners),
+            "supporting_assignment_count": sum(support_counts.values()),
+            "evidence_assignment_count": assignment_count,
+        }
+
+    def set_figure_artifacts(
+        self, node_id: str, artifacts: Sequence[Dict[str, object]]
+    ) -> None:
+        node = self.nodes.get(node_id)
+        if node is None or node.node_type != "subsection":
+            raise ValueError(f"Figures must be attached to a subsection: {node_id}")
+        node.figure_artifacts = [dict(artifact) for artifact in artifacts]
         node.updated_version = self.version
 
     def expand_update_targets(self, target_node_ids: Optional[Sequence[str]]) -> Set[str]:
@@ -400,6 +678,28 @@ class ArticleStructureTree:
             "content_subsection_count": sum(bool(node.content.strip()) for node in subsections),
             "evidence_subsection_count": sum(bool(node.evidence_ids) for node in subsections),
             "evidence_assignment_count": sum(len(node.evidence_ids) for node in subsections),
+            "primary_evidence_assignment_count": sum(
+                len(node.primary_evidence_ids) for node in subsections
+            ),
+            "unique_primary_evidence_count": len(self.primary_evidence_locations()),
+            "generation_evidence_assignment_count": sum(
+                len(node.generation_evidence_ids or node.evidence_ids)
+                for node in subsections
+            ),
+            "supporting_evidence_assignment_count": sum(
+                len(node.supporting_evidence_ids)
+                for node in subsections
+            ),
+            "figure_count": sum(
+                len(node.figure_artifacts) for node in subsections
+            ),
+            "ready_figure_count": sum(
+                sum(
+                    str(figure.get("status", "")) == "clean"
+                    for figure in node.figure_artifacts
+                )
+                for node in subsections
+            ),
         }
 
     def to_markdown(self) -> str:
@@ -422,7 +722,9 @@ class ArticleStructureTree:
                 lines.append(
                     f"  - **{subsection.title}** `{subsection_id}` "
                     f"(status={subsection.status}, revision={subsection.revision}, "
-                    f"evidence={len(subsection.evidence_ids)})"
+                    f"evidence={len(subsection.evidence_ids)}, "
+                    f"primary={len(subsection.primary_evidence_ids)}, "
+                    f"figures={len(subsection.figure_artifacts)})"
                 )
                 if subsection.description:
                     lines.append(f"    - Purpose: {subsection.description}")

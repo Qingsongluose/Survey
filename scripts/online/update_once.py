@@ -24,7 +24,12 @@ from src.online.incremental_index import DeltaFaissIndex, IncrementalDatabase
 from src.online.pipeline import OnlineUpdatePipeline, SemanticCandidateFilter
 from src.online.research_tree_updater import LLMRelationJudge, OnlineResearchTreeUpdater
 from src.online.state_store import PaperStateStore
-from src.provider_config import resolve_provider
+from src.provider_config import (
+    resolve_image_provider,
+    resolve_provider,
+    resolve_vision_provider,
+)
+from src.agents.illustrator import IllustratorAgent
 from src.article_structure_tree import ArticleStructureTree
 from src.research_tree import ResearchTree
 
@@ -308,6 +313,56 @@ def main() -> int:
                     writer_provider.api_url,
                     online_db,
                 )
+                illustrator = None
+                if bool(config.get("enable_article_figures", False)):
+                    image_provider = resolve_image_provider(
+                        provider=str(
+                            config.get(
+                                "article_image_provider",
+                                config.get("image_provider", ""),
+                            )
+                        ),
+                        config_path=str(writer_provider_config),
+                    )
+                    if image_provider is None:
+                        raise ValueError(
+                            "enable_article_figures=true but no image provider "
+                            "is configured. Set article_image_provider or "
+                            "active_image_provider in providers.local.json."
+                        )
+                    vision_provider = resolve_vision_provider(
+                        provider=str(
+                            config.get(
+                                "article_vision_provider",
+                                config.get("vision_provider", ""),
+                            )
+                        ),
+                        config_path=str(writer_provider_config),
+                    )
+                    illustrator = IllustratorAgent(
+                        writer.api_model,
+                        image_api_key=image_provider.api_key,
+                        image_model=image_provider.model,
+                        image_api_url=image_provider.api_url,
+                        image_provider=image_provider.backend,
+                        image_size=image_provider.size,
+                        image_quality=image_provider.quality,
+                        image_timeout=int(
+                            config.get("article_image_timeout", 180)
+                        ),
+                        max_images_per_topic=int(
+                            config.get("article_max_figures_per_update", 0)
+                        ),
+                        inspector_model=(
+                            vision_provider.model if vision_provider else ""
+                        ),
+                        inspector_api_url=(
+                            vision_provider.api_url if vision_provider else ""
+                        ),
+                        inspector_api_key=(
+                            vision_provider.api_key if vision_provider else ""
+                        ),
+                    )
                 article_updater = OnlineArticleTreeUpdater(
                     online_db,
                     subsection_match_threshold=float(
@@ -331,6 +386,19 @@ def main() -> int:
                         config.get("article_subsection_len", 700)
                     ),
                     saving_path=str(article_output_dir),
+                    illustrator_agent=illustrator,
+                    max_supporting_evidence_per_subsection=int(
+                        config.get(
+                            "article_max_supporting_evidence_per_subsection",
+                            3,
+                        )
+                    ),
+                    max_supporting_evidence_owners=int(
+                        config.get("article_max_supporting_evidence_owners", 4)
+                    ),
+                    evidence_strategy=str(
+                        config.get("article_evidence_strategy", "phase_aware")
+                    ),
                 )
                 article_stem = (
                     f"{safe_topic}_online_article_v{article_tree.version:04d}"
@@ -348,6 +416,9 @@ def main() -> int:
                         "article_paper_ids": article_paper_ids,
                         "active_article_tree_path": str(article_active_path),
                         "tree_artifacts": article_artifacts,
+                        "figure_generation": article_tree.generation_metadata.get(
+                            "last_targeted_figure_generation", {}
+                        ),
                     }
                 )
                 writer_result = article_result.get("writer_result")

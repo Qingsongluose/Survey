@@ -422,6 +422,24 @@ class OnlineUpdateTest(unittest.TestCase):
         self.assertEqual(targets, ["sub_0002"])
         self.assertEqual(article_tree.dirty_leaf_ids(), ["sub_0002"])
 
+    def test_duplicate_supporting_evidence_refreshes_only_primary_owner(self):
+        paper = make_paper()
+        article_tree = make_article_tree()
+        article_tree.attach_evidence("sub_0001", [paper.work_id], replace=True)
+        article_tree.attach_evidence("sub_0002", [paper.work_id], replace=True)
+        for node_id in article_tree.subsection_ids():
+            article_tree.update_content(node_id, f"preserved {node_id}")
+
+        updater = OnlineArticleTreeUpdater(FakeDatabase(paper))
+        routes, targets = updater.route(article_tree, [paper.work_id])
+
+        self.assertEqual(targets, ["sub_0001"])
+        self.assertEqual(routes[0]["owner_mode"], "primary")
+        self.assertEqual(
+            article_tree.primary_evidence_locations()[paper.work_id], "sub_0001"
+        )
+        self.assertEqual(article_tree.dirty_leaf_ids(), ["sub_0001"])
+
 
 if __name__ == "__main__":
     unittest.main()

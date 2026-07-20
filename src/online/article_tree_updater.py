@@ -55,13 +55,26 @@ class OnlineArticleTreeUpdater:
         for node_id in tree.subsection_ids():
             for evidence_id in tree.nodes[node_id].evidence_ids:
                 existing_locations.setdefault(str(evidence_id), []).append(node_id)
+        primary_locations = tree.primary_evidence_locations()
 
         routes: List[Dict[str, object]] = []
         for paper_id in paper_ids:
-            locations = existing_locations.get(str(paper_id), [])
+            primary_owner = primary_locations.get(str(paper_id))
+            locations = (
+                [primary_owner]
+                if primary_owner
+                else existing_locations.get(str(paper_id), [])
+            )
             if not locations:
                 routes.append(router.route_paper(tree, paper_id))
                 continue
+            if not primary_owner:
+                # Trees created before the primary/supporting split are
+                # migrated lazily. Keep all supporting evidence, but choose
+                # one deterministic owner for online invalidation.
+                primary_owner = locations[0]
+                tree.claim_primary_evidence(primary_owner, [paper_id])
+                locations = [primary_owner]
             info_rows = self.db.get_paper_info_from_ids([paper_id])
             title = (
                 str(info_rows[0].get("title", ""))
@@ -79,6 +92,7 @@ class OnlineArticleTreeUpdater:
                         "paper_id": str(paper_id),
                         "paper_title": title,
                         "action": "existing_evidence_refresh",
+                        "owner_mode": "primary",
                         "node_id": node_id,
                         "parent_id": tree.nodes[node_id].parent_id,
                         "best_subsection_score": 1.0,
@@ -109,6 +123,10 @@ class OnlineArticleTreeUpdater:
         rag_num: int = 12,
         subsection_len: int = 700,
         saving_path: str = "./new_output",
+        illustrator_agent=None,
+        max_supporting_evidence_per_subsection: int = 3,
+        max_supporting_evidence_owners: int = 4,
+        evidence_strategy: str = "phase_aware",
     ) -> Dict[str, object]:
         routes, target_ids = self.route(tree, paper_ids)
         if not target_ids:
@@ -136,6 +154,12 @@ class OnlineArticleTreeUpdater:
             refining=True,
             reflection=True,
             saving_path=saving_path,
+            illustrator_agent=illustrator_agent,
+            max_supporting_evidence_per_subsection=(
+                max_supporting_evidence_per_subsection
+            ),
+            max_supporting_evidence_owners=max_supporting_evidence_owners,
+            evidence_strategy=evidence_strategy,
             pre_retrieved_ids=list(dict.fromkeys(research_pool_ids)),
             article_tree=tree,
             target_article_node_ids=target_ids,

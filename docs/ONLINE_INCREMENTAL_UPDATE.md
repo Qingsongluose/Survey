@@ -15,9 +15,36 @@ ResearchTree pipeline is routed independently to the best existing subsection,
 or to an automatically created subsection when no match clears the threshold.
 Only inserted or content-updated papers enter the generation-side route; papers
 seen again through the overlap window are retained in the audit summary but do
-not trigger another subsection rewrite.  If a version update already belongs
-to one or more subsections, those owners are refreshed in place instead of
-moving the evidence to a new subsection.
+not trigger another subsection rewrite.  Evidence has two deliberately
+different roles in the article tree:
+
+- `primary_evidence_ids` is a one-owner map.  Every paper has at most one
+  primary subsection, and version updates invalidate only that subsection.
+- `generation_evidence_ids` is the context actually sent to the subsection
+  writer.
+- `supporting_evidence_ids` records cross-subsection support and is not used
+  to decide online invalidation.
+- `evidence_ids` remains a backward-compatible union view.
+
+This split preserves useful cross-subsection evidence without allowing one
+paper to fan out into dozens of online regeneration targets.  Trees written
+before schema `1.1` are migrated deterministically: the first subsection
+occurrence becomes the primary owner and the remaining occurrences stay
+supporting evidence.  If an otherwise empty subsection would lose all
+context because the soft per-paper support cap was reached, one fallback
+supporting paper is retained; this does not create an additional online target.
+
+The writer supports two evidence policies for experiments:
+
+- `split_fields`: persist independent primary, generation, and supporting
+  views; full generation keeps the top-`rag_num` context for every subsection.
+- `phase_aware`: keep the same full context during initial generation, but
+  compact only the targeted leaves during an online regeneration.
+- `hybrid`: use the explicit three views from `split_fields` together with the
+  phase-aware online context compaction.
+
+The latter is the lower-migration option; both policies use the same primary
+owner map for online routing.
 
 ## Storage
 
@@ -94,11 +121,48 @@ stage.  Configure `seed_article_tree_path`, `active_article_tree_path`, and
 2. creates a new subsection/section for an unmatched paper;
 3. sends only affected subsection IDs to `subsectionWriter`, while preserving
    the content and stable IDs of unaffected leaves;
-4. writes a versioned article tree plus `*_survey.md` and
+4. optionally sends those same affected leaves to the configured
+   `IllustratorAgent`; each leaf gets at most one persistent figure artifact,
+   stored under `article_output_dir/fig/` and recorded in
+   `ArticleNode.figure_artifacts`;
+5. writes a versioned article tree plus `*_survey.md` and
    `*_references.json` before committing the arXiv watermark.
+
+Raster figures are opt-in because they may incur an additional API charge. Add
+the following fields to the online JSON after configuring the corresponding
+profiles in `providers.local.json`:
+
+```json
+{
+  "enable_article_figures": true,
+  "article_image_provider": "openai_image",
+  "article_vision_provider": "",
+  "article_max_figures_per_update": 1,
+  "article_image_timeout": 180
+}
+```
+
+`article_image_provider` selects an entry in `image_providers`; the optional
+vision provider only checks generated raster text and formulas. If a figure
+call fails, the structural Mermaid/TikZ/table view is retained and the
+artifact is marked `failed`, so a later affected update can retry it. If a
+later run sees the same subsection content and an existing clean raster, it
+reuses the file without another image API call. Unaffected subsections and
+their figure hashes are not touched.
 
 `--dry_run` deliberately stops before this stage, so it does not call the
 writing provider or mutate either active tree.
+
+The article-update configuration can optionally override the supporting
+evidence bounds:
+
+```json
+{
+  "article_max_supporting_evidence_per_subsection": 3,
+  "article_max_supporting_evidence_owners": 4,
+  "article_evidence_strategy": "phase_aware"
+}
+```
 
 ## Scheduling on Windows
 

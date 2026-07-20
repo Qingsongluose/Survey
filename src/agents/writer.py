@@ -17,7 +17,7 @@ class subsectionWriter():
         self.token_counter = tokenCounter()
         self.input_token_usage, self.output_token_usage = 0, 0
 
-    def write(self, topic, outline, rag_num=30, subsection_len=500, refining=True, reflection=True, saving_path="./output/", illustrator_agent=None, pre_retrieved_ids=None, evidence_selector=None, article_tree=None, target_article_node_ids=None, forced_article_evidence_ids=None, **kwargs):
+    def write(self, topic, outline, rag_num=30, subsection_len=500, refining=True, reflection=True, saving_path="./output/", illustrator_agent=None, pre_retrieved_ids=None, evidence_selector=None, article_tree=None, target_article_node_ids=None, forced_article_evidence_ids=None, max_supporting_evidence_per_subsection=3, max_supporting_evidence_owners=4, evidence_strategy="phase_aware", **kwargs):
         if article_tree is not None and not isinstance(article_tree, ArticleStructureTree):
             raise TypeError("article_tree must be an ArticleStructureTree")
         parsed_outline = (
@@ -41,7 +41,7 @@ class subsectionWriter():
                     and article_tree.nodes[node_id].status == "dirty"
                 )
             )
-            evidence_ids = article_tree.evidence_matrix()
+            evidence_ids = article_tree.generation_evidence_matrix()
         else:
             section_content = [
                 ["" for _ in row] for row in parsed_outline['subsections']
@@ -85,6 +85,7 @@ class subsectionWriter():
                         target_query_node_ids, routed_batches
                     )
                 }
+        candidate_ids_by_node = {}
         all_ids = []
         for i in range(len(parsed_outline['sections'])):
             for j, d in enumerate(parsed_outline['subsection_descriptions'][i]):
@@ -107,9 +108,94 @@ class subsectionWriter():
                 ]
                 ids = list(dict.fromkeys(forced_ids + list(ids)))
                 evidence_ids[i][j] = ids
+                candidate_ids_by_node[node_id] = list(ids)
                 if article_tree is not None:
                     article_tree.attach_evidence(node_id, ids, replace=True)
                 all_ids += ids
+
+        if article_tree is not None:
+            strategy = str(evidence_strategy or "phase_aware").strip().lower()
+            if strategy not in {"split_fields", "phase_aware", "hybrid"}:
+                raise ValueError(
+                    "evidence_strategy must be 'split_fields', 'phase_aware', or 'hybrid'"
+                )
+            article_tree.assign_primary_evidence(candidate_ids_by_node)
+            owner_locations = article_tree.primary_evidence_locations()
+            online_targeted = bool(target_article_node_ids)
+            support_counts = {}
+            for i, row in enumerate(subsection_node_ids):
+                for j, node_id in enumerate(row):
+                    if node_id not in candidate_ids_by_node:
+                        continue
+                    candidates = list(
+                        dict.fromkeys(candidate_ids_by_node[node_id])
+                    )
+                    primary_ids = [
+                        paper_id
+                        for paper_id in article_tree.nodes[node_id].primary_evidence_ids
+                        if paper_id in candidates
+                    ]
+                    supporting_ids = [
+                        paper_id for paper_id in candidates
+                        if paper_id not in primary_ids
+                    ]
+
+                    # ``split_fields`` always keeps the full top-k candidate
+                    # list for writing and records the cross-subsection view
+                    # separately. ``phase_aware`` uses the same full context
+                    # for initial generation, but applies the old compact
+                    # context policy only to targeted online regeneration.
+                    generation_ids = list(candidates)
+                    if strategy in {"phase_aware", "hybrid"} and online_targeted:
+                        generation_support: list[str] = []
+                        support_limit = max(
+                            0, int(max_supporting_evidence_per_subsection)
+                        )
+                        owner_limit = max(1, int(max_supporting_evidence_owners))
+                        if support_limit and not primary_ids and candidates:
+                            fallback = candidates[0]
+                            generation_support.append(fallback)
+                            support_counts[fallback] = support_counts.get(
+                                fallback, 0
+                            ) + 1
+                        for paper_id in candidates:
+                            if (
+                                paper_id in primary_ids
+                                or paper_id in generation_support
+                            ):
+                                continue
+                            if len(generation_support) >= support_limit:
+                                break
+                            if support_counts.get(paper_id, 0) >= owner_limit:
+                                continue
+                            generation_support.append(paper_id)
+                            support_counts[paper_id] = support_counts.get(
+                                paper_id, 0
+                            ) + 1
+                        generation_ids = list(
+                            dict.fromkeys(primary_ids + generation_support)
+                        )
+
+                    evidence_ids[i][j] = generation_ids
+                    article_tree.set_evidence_roles(
+                        node_id,
+                        generation_ids=generation_ids,
+                        supporting_ids=supporting_ids,
+                        replace=True,
+                    )
+            article_tree.generation_metadata[
+                "evidence_assignment_policy"
+            ] = {
+                "strategy": strategy,
+                "online_context_compaction": online_targeted,
+                "primary_owner_count": len(owner_locations),
+                "max_supporting_evidence_per_subsection": int(
+                    max_supporting_evidence_per_subsection
+                ),
+                "max_supporting_evidence_owners": int(
+                    max_supporting_evidence_owners
+                ),
+            }
         
         infos = self.db.get_paper_info_from_ids(list(dict.fromkeys(all_ids)))
         t_dic = {p['id']:p['title'] for p in infos}; a_dic = {p['id']:p['abs'] for p in infos}
@@ -138,14 +224,24 @@ class subsectionWriter():
             final_c = self.refine_subsections(topic, outline, section_content)
             
             if illustrator_agent:
-                final_c = illustrator_agent.enrich_sections_with_diagrams(topic, parsed_outline, final_c, saving_path)
+                if article_tree is not None:
+                    final_c = (
+                        illustrator_agent.enrich_targeted_subsections_with_diagrams(
+                            topic=topic,
+                            parsed_outline=parsed_outline,
+                            section_contents=final_c,
+                            article_tree=article_tree,
+                            target_node_ids=target_leaf_ids,
+                            saving_path=saving_path,
+                        )
+                    )
+                else:
+                    final_c = illustrator_agent.enrich_sections_with_diagrams(
+                        topic, parsed_outline, final_c, saving_path
+                    )
 
             if article_tree is not None:
-                updated_leaf_ids = (
-                    {node_id for row in subsection_node_ids for node_id in row}
-                    if illustrator_agent
-                    else target_leaf_ids
-                )
+                updated_leaf_ids = target_leaf_ids
                 for i, row in enumerate(subsection_node_ids):
                     for j, node_id in enumerate(row):
                         if node_id in updated_leaf_ids:
