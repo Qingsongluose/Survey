@@ -1,8 +1,14 @@
 """Route each writing query to a small number of complete research-tree paths."""
 
+import logging
 from typing import List, Sequence, Tuple
 
+import numpy as np
+
 from src.research_tree import ResearchTree
+
+
+logger = logging.getLogger("MESS")
 
 
 class TreeEvidenceRouter:
@@ -23,6 +29,12 @@ class TreeEvidenceRouter:
         self.cross_link_papers = max(0, cross_link_papers)
         self.paths = tree.root_to_leaf_paths()
         self.path_documents = [self._path_document(path) for path in self.paths]
+        self.paper_pool = tree.paper_ids()
+        self.paper_documents = [
+            f"{tree.nodes[paper_id].title}\n{tree.nodes[paper_id].abstract[:500]}"
+            for paper_id in self.paper_pool
+        ]
+        self._document_vectors = None
 
     def _path_document(self, path: Sequence[str]) -> str:
         parts: List[str] = []
@@ -42,12 +54,17 @@ class TreeEvidenceRouter:
             return self.db.rank_texts_by_query(query, self.path_documents, num=len(self.path_documents))
         return [(index, float(len(self.paths[index]))) for index in range(len(self.paths))]
 
-    def select(self, query: str, num: int) -> List[str]:
+    def _select_from_rankings(
+        self,
+        ranked_path_indices: Sequence[int],
+        ranked_pool: Sequence[str],
+        num: int,
+    ) -> List[str]:
         num = min(num, self.max_papers)
         if num <= 0:
             return []
         selected: List[str] = []
-        for path_index, _ in self._rank_paths(query)[: self.path_count]:
+        for path_index in ranked_path_indices[: self.path_count]:
             for paper_id in self.paths[path_index]:
                 if paper_id not in selected:
                     selected.append(paper_id)
@@ -72,14 +89,84 @@ class TreeEvidenceRouter:
             if auxiliary_added >= self.cross_link_papers:
                 break
 
-        pool = self.tree.paper_ids()
-        if hasattr(self.db, "rank_ids_by_query"):
-            ranked_pool = self.db.rank_ids_by_query(query, pool, num=len(pool))
-        else:
-            ranked_pool = pool
         for paper_id in ranked_pool:
             if paper_id not in selected:
                 selected.append(paper_id)
             if len(selected) >= num:
                 break
         return selected
+
+    def select(self, query: str, num: int) -> List[str]:
+        ranked_paths = [
+            path_index for path_index, _ in self._rank_paths(query)
+        ]
+        if hasattr(self.db, "rank_ids_by_query"):
+            ranked_pool = self.db.rank_ids_by_query(
+                query, self.paper_pool, num=len(self.paper_pool)
+            )
+        else:
+            ranked_pool = self.paper_pool
+        return self._select_from_rankings(ranked_paths, ranked_pool, num)
+
+    def select_many(
+        self, queries: Sequence[str], num: int
+    ) -> List[List[str]]:
+        """Route many writing queries with one document and one query batch."""
+        query_list = list(queries)
+        if not query_list:
+            return []
+        embedding_model = getattr(self.db, "embedding_model", None)
+        if embedding_model is None:
+            return [self.select(query, num) for query in query_list]
+
+        documents = self.path_documents + self.paper_documents
+        if not documents:
+            return [[] for _ in query_list]
+        logger.info(
+            "[Tree Evidence] Batch-encoding %d research documents "
+            "and %d writing queries",
+            len(documents),
+            len(query_list),
+        )
+        if self._document_vectors is None:
+            self._document_vectors = np.asarray(
+                embedding_model.encode(
+                    [
+                        "search_document: " + document
+                        for document in documents
+                    ],
+                    show_progress_bar=False,
+                ),
+                dtype="float32",
+            )
+        query_vectors = np.asarray(
+            embedding_model.encode(
+                ["search_query: " + query for query in query_list],
+                show_progress_bar=False,
+            ),
+            dtype="float32",
+        )
+        document_norms = np.linalg.norm(self._document_vectors, axis=1)
+        query_norms = np.linalg.norm(query_vectors, axis=1)
+        denominator = np.maximum(
+            query_norms[:, None] * document_norms[None, :], 1e-12
+        )
+        score_matrix = (
+            np.matmul(query_vectors, self._document_vectors.T) / denominator
+        )
+        path_count = len(self.path_documents)
+        results: List[List[str]] = []
+        for scores in score_matrix:
+            path_order = np.argsort(
+                -scores[:path_count], kind="stable"
+            ).tolist()
+            paper_order = np.argsort(
+                -scores[path_count:], kind="stable"
+            ).tolist()
+            ranked_pool = [
+                self.paper_pool[int(index)] for index in paper_order
+            ]
+            results.append(
+                self._select_from_rankings(path_order, ranked_pool, num)
+            )
+        return results

@@ -24,11 +24,12 @@ def parse_args():
     parser.add_argument('--model', default='deepseek-chat', type=str)
     parser.add_argument('--api_key', required=True, type=str)
     parser.add_argument('--api_url', default='https://yunwu.ai/v1/chat/completions', type=str)
+    parser.add_argument('--temperature', default=0.0, type=float)
     parser.add_argument('--eps', default=0.12, type=float, help='DBSCAN eps threshold for LID')
     parser.add_argument('--topic', default='', type=str, help='Specific topic to evaluate (optional)')
     return parser.parse_args()
 
-def extract_ideas_and_drift(api_model, papers_info, topic):
+def extract_ideas_and_drift(api_model, papers_info, topic, temperature=0.0):
     extracted_data = []
     drift_count = 0
     prompts = []
@@ -49,7 +50,7 @@ def extract_ideas_and_drift(api_model, papers_info, topic):
         """
         prompts.append(prompt)
 
-    responses = api_model.batch_chat(prompts, temperature=0.1)
+    responses = api_model.batch_chat(prompts, temperature=temperature)
     
     for i, res in enumerate(responses):
         try:
@@ -127,7 +128,9 @@ def main():
                     
         if not papers_info: continue
             
-        extracted_data, drift_rate = extract_ideas_and_drift(api_model, papers_info, topic)
+        extracted_data, drift_rate = extract_ideas_and_drift(
+            api_model, papers_info, topic, temperature=args.temperature
+        )
         
         lid = calculate_lid(db, extracted_data, args.eps)
         

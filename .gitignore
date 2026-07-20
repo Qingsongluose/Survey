@@ -1,24 +1,39 @@
-.env
-configs/providers.local.json
+# Local Python environments and caches
 .venv/
+.cache/
+.vscode/
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 .ipynb_checkpoints/
-new_output/
-outputs/
-*.log
 
-# Large local retrieval/model assets
+# Local secrets and provider profiles
+.env
+.env.*
+!.env.example
+configs/providers.local.json
+
+# Local retrieval database artifacts
+database/*.json
 database/*.bin
 database/*.h5
 database/*.zip
 database/*.safetensors
 database/pytorch_model*
-model/*.bin
-model/*.h5
-model/*.zip
-model/*.safetensors
-model/pytorch_model*
+
+# Generated outputs and local logs
+new_output/
+output/
+outputs/
+tree_variant_scores*/
+*.log
+
+# Local model weights/caches
+model/**/*.bin
+model/**/*.h5
+model/**/*.zip
+model/**/*.safetensors
+model/**/*.pt
+model/**/*.pth

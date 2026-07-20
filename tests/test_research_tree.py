@@ -3,6 +3,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import numpy as np
+
 from src.agents.tree_researcher import DepthFirstTreeResearcher
 from src.research_tree import CrossLink, PaperNode, ResearchTree, TreeEdge
 from src.tree_evidence import TreeEvidenceRouter
@@ -47,6 +49,39 @@ class FakeDatabase:
     def rank_ids_by_query(self, query, candidate_ids, num=None):
         result = list(candidate_ids)
         return result if num is None else result[:num]
+
+
+class CountingEmbeddingModel:
+    def __init__(self):
+        self.calls = []
+
+    def encode(self, texts, show_progress_bar=False):
+        del show_progress_bar
+        batch = list(texts)
+        self.calls.append(batch)
+        vectors = []
+        for text in batch:
+            lowered = text.lower()
+            vectors.append(
+                [
+                    float(
+                        "a trajectory" in lowered
+                        or "solution a" in lowered
+                    ),
+                    float(
+                        "b trajectory" in lowered
+                        or "solution b" in lowered
+                    ),
+                    0.01,
+                ]
+            )
+        return np.asarray(vectors, dtype="float32")
+
+
+class BatchRouterDatabase(FakeDatabase):
+    def __init__(self):
+        super().__init__()
+        self.embedding_model = CountingEmbeddingModel()
 
 
 class FakeModel:
@@ -209,6 +244,39 @@ class ResearchTreeTest(unittest.TestCase):
             tree, researcher.db, path_count=1, max_papers=4, cross_link_papers=1
         )
         self.assertEqual(["root", "a", "c", "b"], router.select("A trajectory", 4))
+
+    def test_path_router_batches_documents_and_queries_once(self):
+        db = BatchRouterDatabase()
+        researcher = DepthFirstTreeResearcher(FakeModel(), db)
+        tree = researcher.build(
+            "toy topic",
+            seed_ids=["root"],
+            root_num=1,
+            max_depth=2,
+            branch_width=2,
+            node_budget=5,
+        )
+        router = TreeEvidenceRouter(tree, db, path_count=1)
+
+        routed = router.select_many(["A trajectory", "B trajectory"], 3)
+
+        self.assertEqual(
+            routed,
+            [["root", "a", "c"], ["root", "b", "d"]],
+        )
+        self.assertEqual(len(db.embedding_model.calls), 2)
+        self.assertTrue(
+            all(
+                text.startswith("search_document: ")
+                for text in db.embedding_model.calls[0]
+            )
+        )
+        self.assertTrue(
+            all(
+                text.startswith("search_query: ")
+                for text in db.embedding_model.calls[1]
+            )
+        )
 
     def test_valid_rejection_does_not_create_a_fallback_edge(self):
         researcher = DepthFirstTreeResearcher(RejectingModel(), FakeDatabase())

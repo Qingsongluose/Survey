@@ -8,8 +8,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
+from src.local_env import configure_local_environment
+
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+configure_local_environment(PROJECT_ROOT)
 DEFAULT_PROVIDER_CONFIG = PROJECT_ROOT / "configs" / "providers.local.json"
 LEGACY_API_URL = "https://yunwu.ai/v1/chat/completions"
 LEGACY_MODEL = "gpt-4o"

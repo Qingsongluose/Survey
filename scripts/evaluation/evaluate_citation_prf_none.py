@@ -985,12 +985,14 @@ class NLIJudge:
         api_key: str,
         api_url: str,
         cache_path: str = "",
+        temperature: float = 0.0,
     ) -> None:
         self.model = model
         self.api_key = api_key
         self.api_url = api_url
         self.api_model = APIModel(model, api_key, api_url)
         self.cache_path = cache_path
+        self.temperature = temperature
         self.cache: Dict[str, int] = {}
 
         if cache_path and os.path.exists(cache_path):
@@ -1031,7 +1033,7 @@ class NLIJudge:
         prompt = NLI_PROMPT.replace("[CLAIM]", claim).replace("[SOURCE]", source)
 
         try:
-            resp = self.api_model.chat(prompt, temperature=0.0)
+            resp = self.api_model.chat(prompt, temperature=self.temperature)
         except Exception as e:
             print(f"[WARN] NLI API failed: {e}")
             self.cache[key] = 0
@@ -1407,6 +1409,7 @@ def parse_args():
         type=str,
         help="NLI judge model.",
     )
+    parser.add_argument("--temperature", default=0.0, type=float)
 
     parser.add_argument(
         "--db_path",
@@ -1542,6 +1545,7 @@ def main():
             api_key=args.api_key,
             api_url=args.api_url,
             cache_path=cache_path,
+            temperature=args.temperature,
         )
 
     records: List[Dict[str, Any]] = []
