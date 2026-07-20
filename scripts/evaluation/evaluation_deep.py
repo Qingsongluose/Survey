@@ -123,6 +123,10 @@ def paras_args():
     parser.add_argument('--max_topics', default=0, type=int, help='Maximum number of topics to evaluate from topic_file or auto scan.')
     parser.add_argument('--max_visual_files', default=0, type=int, help='Maximum visual files to evaluate per topic. 0 means all.')
     parser.add_argument('--request_sleep', default=1.0, type=float, help='Seconds to sleep after each judge request.')
+    parser.add_argument('--temperature', default=0.0, type=float)
+    parser.add_argument('--max_tokens', default=800, type=int)
+    parser.add_argument('--retry_failed', action='store_true')
+    parser.add_argument('--parse_retries', default=3, type=int)
     parser.add_argument('--eval_tag', default='', type=str, help='Optional suffix inserted after the judge model in output filenames.')
     parser.add_argument(
         '--max_content_chars',
@@ -242,7 +246,7 @@ def pdf_to_base64_image(pdf_path):
 # ==============================================================================
 #  [Part 3] LLM/VLM request helpers
 # ==============================================================================
-def call_llm_direct(prompt, content, model, api_key, api_url, max_len=10000, json_mode=True):
+def call_llm_direct(prompt, content, model, api_key, api_url, max_len=10000, json_mode=True, temperature=0.0, max_tokens=800):
     headers = {"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"}
     truncated_content = content[:max_len] 
     full_input = f"{prompt}\n\n--- CONTENT ---\n{truncated_content}\n--- END ---"
@@ -250,7 +254,8 @@ def call_llm_direct(prompt, content, model, api_key, api_url, max_len=10000, jso
     data = {
         "model": model,
         "messages": [{"role": "user", "content": full_input}],
-        "temperature": 0.1
+        "temperature": temperature,
+        "max_tokens": max_tokens,
     }
     
     # Some OpenAI-compatible providers do not support response_format=json_object.
@@ -268,7 +273,7 @@ def call_llm_direct(prompt, content, model, api_key, api_url, max_len=10000, jso
                 time.sleep(5)
     return None
 
-def call_vlm_direct(context_text, base64_img, model, api_key, api_url):
+def call_vlm_direct(context_text, base64_img, model, api_key, api_url, temperature=0.0, max_tokens=800):
     headers = {"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"}
     truncated_context = context_text[:5000]
 
@@ -284,8 +289,8 @@ def call_vlm_direct(context_text, base64_img, model, api_key, api_url):
                 ]
             }
         ],
-        "temperature": 0.1,
-        "max_tokens": 800
+        "temperature": temperature,
+        "max_tokens": max_tokens
     }
     
     if "gpt" in model.lower():
@@ -350,25 +355,61 @@ def evaluate(args):
     print(f"Reading survey for topic: {args.topic}...")
     survey, references = read_survey(args.saving_path, args.topic)
 
+    safe_topic = safe_eval_topic(args.topic)
+    tag = f"_{args.eval_tag}" if args.eval_tag else ""
+    output_file = os.path.join(args.saving_path, f'{safe_topic}_{args.model}{tag}_comprehensive_evaluation.txt')
+    json_output_file = os.path.join(args.saving_path, f'{safe_topic}_{args.model}{tag}_comprehensive_evaluation.json')
+    existing_payload = {}
+    if args.retry_failed and os.path.isfile(json_output_file):
+        try:
+            with open(json_output_file, "r", encoding="utf-8") as handle:
+                existing_payload = json.load(handle)
+        except Exception:
+            existing_payload = {}
+
     # --- Step 1: Textual Evaluation ---
-    text_results = {}
+    text_results = dict(existing_payload.get("textual_evaluation", {}))
     print(f"\n[1/2] Evaluating textual dimensions with {args.model}...")
     for dimension, prompt_template in tqdm(DEEP_SURVEY_PROMPTS.items(), desc="Text Metrics"):
-        res_text = call_llm_direct(
-            prompt_template,
-            survey,
-            args.model,
-            args.api_key,
-            args.api_url,
-            max_len=max(1, int(args.max_content_chars)),
-        )
-        parsed = parse_json_response(res_text)
+        current = text_results.get(dimension, {})
+        try:
+            current_score = int(current.get("score", 0))
+        except (TypeError, ValueError):
+            current_score = 0
+        if (
+            args.retry_failed
+            and 1 <= current_score <= 5
+            and current.get("reason") != "Parse/API Error"
+        ):
+            continue
+        parsed = None
+        for attempt in range(max(1, int(args.parse_retries))):
+            res_text = call_llm_direct(
+                prompt_template,
+                survey,
+                args.model,
+                args.api_key,
+                args.api_url,
+                max_len=max(1, int(args.max_content_chars)),
+                temperature=args.temperature,
+                max_tokens=args.max_tokens,
+            )
+            candidate = parse_json_response(res_text)
+            try:
+                score = int(candidate.get("score", 0)) if candidate else 0
+            except (TypeError, ValueError):
+                score = 0
+            if candidate and 1 <= score <= 5:
+                parsed = candidate
+                break
+            if attempt + 1 < max(1, int(args.parse_retries)):
+                time.sleep(args.request_sleep)
         text_results[dimension] = parsed if parsed else {"score": 0, "reason": "Parse/API Error"}
         time.sleep(args.request_sleep)
 
     # --- Step 2: Visual Evaluation ---
     print("\n[2/2] Evaluating multimodal visual dimensions...")
-    visual_results = {
+    visual_results = existing_payload.get("visual_evaluation") or {
         "Generated_Images": {"scores": {"CSA": [], "VPC": [], "VHA": [], "VID": []}, "details": []},
         "Mermaid_Diagrams": {"scores": {"CSA": [], "VPC": [], "VHA": [], "VID": []}, "details": []}
     }
@@ -399,7 +440,15 @@ def evaluate(args):
                 base64_img = pdf_to_base64_image(file_path) if file_path.endswith('.pdf') else encode_image_to_base64(file_path)
                 if not base64_img: continue
                 
-                res_text = call_vlm_direct(survey, base64_img, args.vision_model, args.api_key, args.api_url)
+                res_text = call_vlm_direct(
+                    survey,
+                    base64_img,
+                    args.vision_model,
+                    args.api_key,
+                    args.api_url,
+                    temperature=args.temperature,
+                    max_tokens=args.max_tokens,
+                )
                 parsed_res = parse_json_response(res_text)
                 if parsed_res:
                     visual_results[img_type]["details"].append({"file": os.path.basename(file_path), "eval": parsed_res})
@@ -413,11 +462,6 @@ def evaluate(args):
                 visual_results[img_type]["average_scores"] = avg_scores
                 
     # --- Step 3: Save Results ---
-    safe_topic = safe_eval_topic(args.topic)
-    tag = f"_{args.eval_tag}" if args.eval_tag else ""
-    output_file = os.path.join(args.saving_path, f'{safe_topic}_{args.model}{tag}_comprehensive_evaluation.txt')
-    json_output_file = os.path.join(args.saving_path, f'{safe_topic}_{args.model}{tag}_comprehensive_evaluation.json')
-    
     print(f"\nWriting results to {output_file}...")
     
     with open(output_file, 'w', encoding='utf-8') as f:
@@ -481,7 +525,7 @@ if __name__ == '__main__':
             tag = f"_{args.eval_tag}" if args.eval_tag else ""
             expected_json = os.path.join(args.saving_path, f'{safe_topic}_{args.model}{tag}_comprehensive_evaluation.json')
             
-            if os.path.exists(expected_json):
+            if os.path.exists(expected_json) and not args.retry_failed:
                 print(f"[!] {args.model} result already exists for '{topic}'. Skipping...")
                 continue
                 

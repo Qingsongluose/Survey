@@ -1,4 +1,5 @@
 import json
+import inspect
 import tempfile
 import unittest
 from pathlib import Path
@@ -6,30 +7,84 @@ from pathlib import Path
 from scripts.experiments.score_tree_variants import (
     PRIMARY_COMPARISONS,
     VARIANT_SPECS,
+    _deep_has_failures,
+    _fresh_eval_input,
     comparison_plan,
+    evaluate_variants,
     summarize_scores,
 )
 
 
 class TreeVariantScoringTest(unittest.TestCase):
-    def test_plan_uses_mess_baseline_and_old_tree_controls(self):
+    def test_evaluate_variants_contains_metric_execution_loop(self):
+        source = inspect.getsource(evaluate_variants)
+        self.assertIn("for variant in variants:", source)
+        self.assertIn("_fresh_eval_input", source)
+        self.assertIn("evaluation_manifest_path", source)
+
+    def test_tree_named_survey_is_copied_with_neutral_eval_name(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "baseline_tree.json"
+            source.write_text('{"survey": "demo"}', encoding="utf-8")
+            eval_dir = _fresh_eval_input(root, "baseline", source)
+            self.assertTrue((eval_dir / "survey.json").is_file())
+            self.assertFalse((eval_dir / source.name).exists())
+
+    def test_deep_parse_errors_are_not_accepted_as_scores(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "deep.json"
+            path.write_text(
+                json.dumps(
+                    {
+                        "textual_evaluation": {
+                            name: {"score": 5, "reason": "ok"}
+                            for name in (
+                                "Objective Clarity",
+                                "Classification-Evolution Coherence",
+                                "Dataset & Metric Coverage",
+                                "In-depth Comparison",
+                                "Critical Analysis",
+                                "Research Gaps",
+                                "Future Work",
+                            )
+                        }
+                    }
+                ),
+                encoding="utf-8",
+            )
+            self.assertFalse(_deep_has_failures(path))
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            payload["textual_evaluation"]["Future Work"] = {
+                "score": 0,
+                "reason": "Parse/API Error",
+            }
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            self.assertTrue(_deep_has_failures(path))
+
+    def test_plan_contains_exact_three_controlled_groups(self):
         plan = comparison_plan()
         self.assertEqual(
-            "MESS graph", plan["variants"]["mess_baseline"]["research"]
+            "tree0", plan["variants"]["tree0_wrtree0_main0"]["research"]
         )
         self.assertIn(
-            ("new_research_only", "all_old_trees"),
+            ("retree2_wrtree1_main1", "retree1_wrtree0_main0"),
             PRIMARY_COMPARISONS,
         )
         self.assertEqual(
             set(plan["variants"]),
-            {"mess_baseline", "all_old_trees", "new_research_only"},
+            {
+                "tree0_wrtree0_main0",
+                "retree1_wrtree0_main0",
+                "retree2_wrtree1_main1",
+            },
         )
         self.assertEqual(
             PRIMARY_COMPARISONS,
             (
-                ("all_old_trees", "mess_baseline"),
-                ("new_research_only", "all_old_trees"),
+                ("retree1_wrtree0_main0", "tree0_wrtree0_main0"),
+                ("retree2_wrtree1_main1", "tree0_wrtree0_main0"),
+                ("retree2_wrtree1_main1", "retree1_wrtree0_main0"),
             ),
         )
 
@@ -88,7 +143,7 @@ class TreeVariantScoringTest(unittest.TestCase):
                 for item in summary["primary_comparisons"]
             }
             research_delta = required[
-                ("new_research_only", "all_old_trees")
+                ("retree2_wrtree1_main1", "retree1_wrtree0_main0")
             ]["deltas"]
             self.assertAlmostEqual(
                 0.25,

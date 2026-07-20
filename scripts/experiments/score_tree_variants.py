@@ -1,13 +1,11 @@
-"""Generate and score the active MESS research-tree variants.
+"""Generate and score the three controlled dual-tree systems.
 
-The active comparison contains:
+All systems consume the exact same persisted Phase-1 anchor IDs and are scored
+with one recorded judge/sampling profile:
 
-1. ``mess_baseline``: original MESS graph + old writing tree.
-2. ``all_old_trees``: old research tree + old writing tree.
-3. ``new_research_only``: EXP4 research tree + old writing tree.
-
-The tree-knapsack and STRUCTSURVEY implementations are parked as standalone
-experimental files and are neither generated nor scored by this script.
+1. ``tree0_wrtree0_main0``: the two-old-tree baseline.
+2. ``retree1_wrtree0_main0``: frozen EXP4 research tree + old writing tree.
+3. ``retree2_wrtree1_main1``: the six-expert research/writing system.
 """
 
 from __future__ import annotations
@@ -35,26 +33,30 @@ LOCAL_PATHS = configure_local_environment(PROJECT_ROOT)
 
 
 VARIANT_SPECS: Dict[str, Dict[str, str]] = {
-    "mess_baseline": {
-        "label": "MESS baseline",
-        "research": "MESS graph",
-        "writing": "old",
+    "tree0_wrtree0_main0": {
+        "label": "Two old trees baseline",
+        "research": "tree0",
+        "writing": "wrtree0",
+        "main": "main0",
     },
-    "all_old_trees": {
-        "label": "All old trees",
-        "research": "old depth-first tree",
-        "writing": "old",
+    "retree1_wrtree0_main0": {
+        "label": "EXP4 research tree + old writing tree",
+        "research": "retree1",
+        "writing": "wrtree0",
+        "main": "main0",
     },
-    "new_research_only": {
-        "label": "New research only",
-        "research": "EXP4 frontier tree",
-        "writing": "old",
+    "retree2_wrtree1_main1": {
+        "label": "Six-expert system",
+        "research": "retree2",
+        "writing": "wrtree1",
+        "main": "main1",
     },
 }
 
 PRIMARY_COMPARISONS = (
-    ("all_old_trees", "mess_baseline"),
-    ("new_research_only", "all_old_trees"),
+    ("retree1_wrtree0_main0", "tree0_wrtree0_main0"),
+    ("retree2_wrtree1_main1", "tree0_wrtree0_main0"),
+    ("retree2_wrtree1_main1", "retree1_wrtree0_main0"),
 )
 
 
@@ -68,8 +70,12 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--stage",
-        choices=["all", "generate", "evaluate", "summarize"],
+        choices=["all", "generate", "evaluate", "summarize", "resume"],
         default="all",
+        help=(
+            "resume evaluates missing/failed metrics from an existing "
+            "generation manifest and then rebuilds the summary."
+        ),
     )
     parser.add_argument(
         "--variant",
@@ -124,6 +130,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--judge_model", default="")
     parser.add_argument("--judge_api_url", default="")
     parser.add_argument("--judge_api_key", default="")
+    parser.add_argument("--judge_temperature", type=float, default=0.0)
+    parser.add_argument("--judge_max_tokens", type=int, default=800)
+    parser.add_argument("--judge_max_content_chars", type=int, default=10000)
+    parser.add_argument("--judge_seed", type=int, default=42)
     parser.add_argument("--vision_model", default="")
     parser.add_argument("--request_sleep", type=float, default=1.0)
     parser.add_argument("--skip_deep", action="store_true")
@@ -159,9 +169,11 @@ def comparison_plan() -> Dict[str, object]:
             for candidate, reference in PRIMARY_COMPARISONS
         ],
         "fairness": {
-            "phase1_seeds_shared": True,
-            "mess_pool_frozen": True,
-            "writing_backend_fixed_to_old": True,
+            "phase1_anchor_ids_shared_exactly": True,
+            "generation_provider_shared": True,
+            "generation_budgets_shared": True,
+            "judge_profile_shared": True,
+            "judge_sampling_profile_shared": True,
             "judge_is_not_used_by_tree_objectives": True,
         },
     }
@@ -220,20 +232,8 @@ def generate_variants(
     frozen_seeds = engine.researcher.phase1_anti_drift_expansion(
         args.topic, args.initial_num
     )
-    # The original MESS baseline additionally reuses one fixed Phase-2 pool.
-    frozen_pool_ids, frozen_causal_edges = engine.researcher.retrieve(
-        topic=args.topic,
-        initial_num=args.initial_num,
-        max_depth=args.recursive_depth,
-        branch_width=args.retrieval_branch_width,
-        seed_ids=frozen_seeds,
-    )
-    seed_path = shared_dir / "frozen_phase1_seeds.json"
-    pool_path = shared_dir / "frozen_mess_phase2_pool.json"
-    edge_path = shared_dir / "frozen_mess_causal_edges.json"
+    seed_path = shared_dir / "frozen_phase1_anchor_ids.json"
     write_json(seed_path, frozen_seeds)
-    write_json(pool_path, frozen_pool_ids)
-    write_json(edge_path, frozen_causal_edges)
 
     results: Dict[str, Dict[str, object]] = {}
 
@@ -242,7 +242,6 @@ def generate_variants(
         retrieval_mode: str,
         *,
         frozen_tree_path: str = "",
-        use_mess_pool: bool = False,
     ) -> Dict[str, object]:
         variant_dir = root / variant
         variant_dir.mkdir(parents=True, exist_ok=True)
@@ -252,10 +251,6 @@ def generate_variants(
             args.topic,
             retrieval_mode=retrieval_mode,
             seed_ids=frozen_seeds,
-            frozen_pool_ids=frozen_pool_ids if use_mess_pool else None,
-            frozen_causal_edges=(
-                frozen_causal_edges if use_mess_pool else None
-            ),
         )
         result["variant"] = variant
         result["variant_spec"] = VARIANT_SPECS[variant]
@@ -263,18 +258,57 @@ def generate_variants(
         return result
 
     run(
-        "mess_baseline",
-        retrieval_mode="graph",
-        use_mess_pool=True,
-    )
-    run(
-        "all_old_trees",
+        "tree0_wrtree0_main0",
         retrieval_mode="tree",
     )
     run(
-        "new_research_only",
+        "retree1_wrtree0_main0",
         retrieval_mode="new_tree",
     )
+
+    from main1 import generate as generate_main1
+    from main1 import parse_args as parse_main1_args
+
+    main1_dir = root / "retree2_wrtree1_main1"
+    main1_argv = [
+        "--topic", args.topic,
+        "--saving_path", str(main1_dir),
+        "--provider_config", args.provider_config,
+        "--model", provider.model,
+        "--api_url", provider.api_url,
+        "--api_key", provider.api_key,
+        "--image_api_key", args.image_api_key,
+        "--db_path", args.db_path,
+        "--embedding_model", args.embedding_model,
+        "--rag_num", str(args.context_papers),
+        "--initial_retrieval_num", str(args.initial_num),
+        "--phase1_anchor_ids", str(seed_path),
+        "--outline_reference_num", str(args.outline_reference_num),
+        "--subsection_len", str(args.subsection_len),
+        "--tree_root_num", str(args.tree_root_num),
+        "--tree_max_depth", str(args.tree_max_depth),
+        "--tree_branch_width", str(args.tree_branch_width),
+        "--tree_node_budget", str(args.tree_node_budget),
+        "--tree_candidate_multiplier", str(args.tree_candidate_multiplier),
+        "--tree_min_relation_score", str(args.tree_min_relation_score),
+        "--tree_context_papers", str(args.context_papers),
+        "--exp4_gamma", str(args.exp4_gamma),
+        "--exp4_seed", str(args.exp4_seed),
+    ]
+    if args.provider:
+        main1_argv.extend(["--provider", args.provider])
+    if args.exp4_eta is not None:
+        main1_argv.extend(["--exp4_eta", str(args.exp4_eta)])
+    main1_result = generate_main1(parse_main1_args(main1_argv))
+    if main1_result.get("phase1_anchor_ids") != list(frozen_seeds):
+        raise RuntimeError(
+            "retree2 did not report the exact frozen Phase-1 anchor sequence."
+        )
+    main1_result["survey_json"] = main1_result["main1_json"]
+    main1_result["survey_markdown"] = main1_result["main1_markdown"]
+    main1_result["variant"] = "retree2_wrtree1_main1"
+    main1_result["variant_spec"] = VARIANT_SPECS["retree2_wrtree1_main1"]
+    results["retree2_wrtree1_main1"] = main1_result
 
     manifest = {
         "schema_version": "1.0",
@@ -283,12 +317,11 @@ def generate_variants(
         "provider": provider.public_dict(),
         "plan": comparison_plan(),
         "shared_inputs": {
-            "phase1_seeds": str(seed_path),
-            "phase1_seed_count": len(frozen_seeds),
-            "mess_phase2_pool": str(pool_path),
-            "mess_phase2_pool_count": len(frozen_pool_ids),
-            "mess_causal_edges": str(edge_path),
-            "mess_causal_edge_count": len(frozen_causal_edges),
+            "phase1_anchor_ids": str(seed_path),
+            "phase1_anchor_count": len(frozen_seeds),
+            "phase1_anchor_digest": __import__("hashlib").sha256(
+                json.dumps(frozen_seeds, separators=(",", ":")).encode("utf-8")
+            ).hexdigest(),
         },
         "variants": results,
     }
@@ -312,6 +345,18 @@ def run_command(
     env = os.environ.copy()
     env["MESS_JUDGE_API_KEY"] = judge_api_key
     env["MESS_API_KEY"] = judge_api_key
+    # The desktop shell may already define HF_HOME elsewhere.  Evaluation
+    # subprocesses must use the same verified external cache as generation.
+    cache_root = LOCAL_PATHS.cache_dir
+    env["HF_HOME"] = str(cache_root / "huggingface")
+    env["HF_HUB_CACHE"] = str(cache_root / "huggingface" / "hub")
+    env["TRANSFORMERS_CACHE"] = str(
+        cache_root / "huggingface" / "transformers"
+    )
+    env["SENTENCE_TRANSFORMERS_HOME"] = str(
+        cache_root / "sentence-transformers"
+    )
+    env["TORCH_HOME"] = str(cache_root / "torch")
     completed = subprocess.run(
         list(command),
         cwd=str(PROJECT_ROOT),
@@ -362,8 +407,33 @@ def _fresh_eval_input(
             existing.unlink()
         elif existing.is_dir():
             shutil.rmtree(existing)
-    shutil.copy2(survey_json, input_dir / survey_json.name)
+    # A legitimate old-baseline survey is named ``*_tree.json``.  The
+    # standalone citation evaluator reserves that suffix for tree artifacts,
+    # so use a neutral name inside this isolated one-file directory.
+    shutil.copy2(survey_json, input_dir / "survey.json")
     return input_dir
+
+
+def _resolve_local_embedding_model(model: str) -> str:
+    """Prefer a complete local sentence-transformers snapshot for evaluation."""
+    direct = Path(model).expanduser()
+    if direct.is_dir():
+        return str(direct.resolve())
+    cache_model = (
+        LOCAL_PATHS.cache_dir
+        / "sentence-transformers"
+        / ("models--" + model.replace("/", "--"))
+    )
+    ref = cache_model / "refs" / "main"
+    if ref.is_file():
+        revision = ref.read_text(encoding="utf-8").strip()
+        snapshot = cache_model / "snapshots" / revision
+        if (
+            (snapshot / "config.json").is_file()
+            and (snapshot / "modules.json").is_file()
+        ):
+            return str(snapshot.resolve())
+    return model
 
 
 def _parse_lid_sdr(output: str) -> Dict[str, Optional[float]]:
@@ -383,6 +453,28 @@ def _parse_lid_sdr(output: str) -> Dict[str, Optional[float]]:
     }
 
 
+def _deep_has_failures(path: Path) -> bool:
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        dimensions = payload.get("textual_evaluation", {})
+        for name in (
+            "Objective Clarity",
+            "Classification-Evolution Coherence",
+            "Dataset & Metric Coverage",
+            "In-depth Comparison",
+            "Critical Analysis",
+            "Research Gaps",
+            "Future Work",
+        ):
+            result = dimensions.get(name, {})
+            score = int(result.get("score", 0))
+            if not 1 <= score <= 5:
+                return True
+        return False
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        return True
+
+
 def evaluate_variants(
     args: argparse.Namespace,
     root: Path,
@@ -395,15 +487,43 @@ def evaluate_variants(
             "MESS_JUDGE_API_KEY."
         )
     vision_model = args.vision_model or judge.model
+    evaluation_embedding_model = _resolve_local_embedding_model(
+        args.embedding_model
+    )
+    judge_sampling_policy = {
+        "temperature": args.judge_temperature,
+        "max_tokens": args.judge_max_tokens,
+        "max_content_chars": args.judge_max_content_chars,
+        "citation_max_claims": args.citation_max_claims,
+        "citation_max_precision_checks": args.citation_max_precision_checks,
+        "citation_seed": args.judge_seed,
+    }
     evaluation_manifest_path = root / "evaluation_manifest.json"
     if evaluation_manifest_path.is_file():
         evaluation_manifest = json.loads(
             evaluation_manifest_path.read_text(encoding="utf-8")
         )
+        old_judge = evaluation_manifest.get("judge")
+        old_policy = evaluation_manifest.get("judge_sampling_policy")
+        if old_judge and old_judge != judge.public_dict():
+            raise ValueError(
+                "Existing scores use a different judge profile; choose a "
+                "fresh --output directory."
+            )
+        if old_policy and old_policy != judge_sampling_policy:
+            raise ValueError(
+                "Existing scores use a different judge sampling policy; "
+                "choose a fresh --output directory."
+            )
     else:
         evaluation_manifest = {"variants": {}}
     evaluation_manifest["judge"] = judge.public_dict()
     evaluation_manifest["vision_model"] = vision_model
+    evaluation_manifest["embedding_model"] = {
+        "requested": args.embedding_model,
+        "resolved_for_evaluation": evaluation_embedding_model,
+    }
+    evaluation_manifest["judge_sampling_policy"] = judge_sampling_policy
     evaluation_manifest.setdefault("variants", {})
 
     variants = list(args.variant or VARIANT_SPECS)
@@ -428,7 +548,7 @@ def evaluate_variants(
         )
 
         if not args.skip_deep:
-            if deep_result.exists():
+            if deep_result.exists() and not _deep_has_failures(deep_result):
                 status["deep_evaluation"] = "reused"
             else:
                 command = [
@@ -448,8 +568,17 @@ def evaluate_variants(
                     judge.api_key,
                     "--request_sleep",
                     str(args.request_sleep),
+                    "--temperature",
+                    str(args.judge_temperature),
+                    "--max_tokens",
+                    str(args.judge_max_tokens),
+                    "--max_content_chars",
+                    str(args.judge_max_content_chars),
                     "--eval_tag",
                     "tree_compare",
+                    "--retry_failed",
+                    "--parse_retries",
+                    "3",
                 ]
                 try:
                     run_command(
@@ -478,13 +607,15 @@ def evaluate_variants(
                     "--db_path",
                     args.db_path,
                     "--embedding_model",
-                    args.embedding_model,
+                    evaluation_embedding_model,
                     "--model",
                     judge.model,
                     "--api_url",
                     judge.api_url,
                     "--api_key",
                     judge.api_key,
+                    "--temperature",
+                    str(args.judge_temperature),
                 ]
                 try:
                     completed = run_command(
@@ -523,6 +654,10 @@ def evaluate_variants(
                     str(args.citation_max_claims),
                     "--max_precision_checks",
                     str(args.citation_max_precision_checks),
+                    "--temperature",
+                    str(args.judge_temperature),
+                    "--seed",
+                    str(args.judge_seed),
                     "--output_prefix",
                     "citation_prf",
                 ]
@@ -742,11 +877,11 @@ def summarize_scores(root: Path) -> Dict[str, object]:
                 ),
             }
         )
-    # Also retain each system's delta from the true MESS baseline.
-    versus_mess = {
-        variant: _numeric_delta(record, records["mess_baseline"])
+    baseline = "tree0_wrtree0_main0"
+    versus_baseline = {
+        variant: _numeric_delta(record, records[baseline])
         for variant, record in records.items()
-        if variant != "mess_baseline"
+        if variant != baseline
     }
     summary = {
         "schema_version": "1.0",
@@ -761,7 +896,7 @@ def summarize_scores(root: Path) -> Dict[str, object]:
         },
         "records": records,
         "primary_comparisons": comparisons,
-        "versus_mess_baseline": versus_mess,
+        "versus_tree0_wrtree0_main0": versus_baseline,
     }
     write_json(root / "comparison_scores.json", summary)
 
@@ -849,10 +984,10 @@ def main() -> None:
     manifest: Optional[Dict[str, object]] = None
     if args.stage in {"all", "generate"}:
         manifest = generate_variants(args, root)
-    if args.stage in {"all", "evaluate"}:
+    if args.stage in {"all", "evaluate", "resume"}:
         manifest = manifest or load_generation_manifest(root)
         evaluate_variants(args, root, manifest)
-    if args.stage in {"all", "summarize"}:
+    if args.stage in {"all", "summarize", "resume"}:
         summarize_scores(root)
 
     print(
