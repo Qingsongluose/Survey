@@ -1,6 +1,12 @@
 import os
 import json
 import re
+
+from src.local_env import configure_local_environment
+
+# Cache paths must exist in the environment before importing model libraries.
+configure_local_environment()
+
 import numpy as np
 import torch
 from sentence_transformers import SentenceTransformer
