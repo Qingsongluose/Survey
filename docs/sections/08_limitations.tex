@@ -1,0 +1,17 @@
+\section{Limitations}
+
+The current implementation uses arXiv as its online source and a one-shot
+scheduled updater rather than a distributed long-running service.  The
+relation labels produced by the planner are auditable metadata, not human
+annotations.  The strict reference whitelist fixes observed fuzzy-reference
+failures, but fully paper-ID-bound generation tokens remain incomplete.  The
+current evidence budgets and scope thresholds are preliminary, and the guarded
+diagnostic covers only one topic and one frozen arrival snapshot.  Most
+importantly, the local writer failed a paper-specific claim/evidence boundary;
+automatic publication is therefore unsafe even when structure, references,
+and the aggregate text score pass.  Figure assets are preserved and the
+optional inspector can flag malformed words or symbols, but it does not prove
+semantic alignment; no working semantic vision judge was available in the
+reported run.  Dataset and metric coverage also remains the weakest text
+dimension.  Final claims require
+multi-topic, repeated, cross-model, claim-level, visual, and human evaluation.

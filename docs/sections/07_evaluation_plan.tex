@@ -1,0 +1,51 @@
+\section{Evaluation Completeness and Ablation Plan}
+\label{sec:missing}
+
+The following experiments are required before making the corresponding
+claims.  They are listed explicitly so that the final study can be reproduced
+from the manuscript rather than inferred from preliminary runs.
+
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Structured-retrieval quality and cost.} Run
+      \textsc{Flat-RAG}, \textsc{Graph-Evolution}, \textsc{Tree-Only},
+      \textsc{Path-Routed}, and \method{} on at least three topics with a
+      frozen candidate pool.  Record identical model calls, tokens, wall time,
+      path depth, duplicate evidence, and all seven textual scores.
+\item \textbf{Depth and relation ablations.} Compare breadth first, greedy,
+      and beam expansion with the proposed construction under a depth budget.
+      Remove limitation prompts, temporal strata, route evidence, and
+      cross-links one at a time.
+\item \textbf{Article-tree ablations.} Compare a flat outline, global
+      regeneration, random routing, automatic structural growth, frozen-tree
+      routing with abstention, and reviewed overrides.  Measure unchanged
+      hashes, off-scope intrusions, and structural drift.
+\item \textbf{Evidence-role ablations.} Compare the legacy single list,
+      split fields, phase-aware, and hybrid policies on a frozen outline.
+      Report generation evidence count, online target count, peak context,
+      token cost, and quality with repeated judges.
+\item \textbf{Online system ablations.} Compare SQLite versus no
+      deduplication, Delta FAISS versus full rebuild, watermark versus no
+      watermark, stable IDs versus regenerated IDs, and local versus global
+      writing.  Include an interrupted run and a repeated watermark window.
+\item \textbf{Citation binding.} Extend the current evidence whitelist to
+      paper-ID-bound generation tokens before reporting citation recall,
+      unknown-citation rate, and duplicate-title behavior across topics.
+\item \textbf{Dataset and metric coverage.} Add a dedicated structured
+      dataset/metric table and run the planned G10 ablation; do not infer
+      coverage from a single prose judge score.
+\item \textbf{Figure-generation ablations and visual evaluation.} Compare
+      structural-only, raster-only, and joint structural/raster planning;
+      remove content-hash reuse, the global image budget, and the typographic
+      inspector in turn.  Measure eligibility precision, image calls, reuse,
+      failures, missing assets, and update cost.  Render generated diagrams
+      and evaluate semantic alignment, visual clarity, typography, and
+      information density with a vision-capable judge and human readers.  Keep
+      visual scores separate from the text-only DeepSurvey score.
+\item \textbf{Claim-level grounding.} Evaluate every changed claim against its
+      paper-specific evidence packet, including negative and boundary cases.
+      A failed entailment must block automatic article-version promotion.
+\item \textbf{Judge reliability.} Repeat each setting at least three times,
+      add a second judge where budget permits, and include human pairwise
+      judgments on a sampled subset.  Report mean and standard deviation
+      instead of a single ceiling score.
+\end{enumerate}

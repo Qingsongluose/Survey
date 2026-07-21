@@ -1,0 +1,80 @@
+\section{Introduction}
+
+A useful literature survey has to answer three connected questions: how a
+field is organized, how methods respond to limitations, and which limitations
+remain open.  A flat nearest-neighbor list is insufficient for this purpose.
+The writing model needs evidence that carries a research trajectory, not only
+papers that happen to be close to the topic embedding.
+
+Retrieval-augmented survey pipelines combine semantic retrieval, outline
+planning, subsection writing, and LLM evaluation \cite{rag,dpr}.  Our MESS
+retrieval component further integrates anti-drift expansion and recursive
+retrieval driven by limitations before the dual-tree stages.  Such a representation
+retains multiple relations, but it is not a stable interface for article
+maintenance: a paper can be reached through several branches, evidence can be
+repeated in many subsection contexts, and an update can change the outline
+together with the prose.  The same structural issue can arise in other graph
+and flat RAG systems; it is not specific to one implementation.
+
+The first difficulty is that a high recall candidate pool does not by itself
+explain research evolution.  We introduce \researchtree{} for this purpose.
+It converts limitation driven relations into a depth oriented forest with
+explicit depth, branch, and node budgets.  Each paper receives at most one
+primary parent, which gives the writer a stable trajectory from an earlier
+limitation to a later response.  Relations that should not become additional
+parents are retained as bounded cross links.  Thus, the tree provides a
+compact traversal without discarding the evidence needed for comparison.
+
+The second difficulty is that a generated survey is usually treated as a
+static document.  We introduce \articletree{} to make the article itself a
+persistent intermediate representation.  Section and subsection identifiers
+survive regeneration.  During online maintenance its structure is frozen: an
+arriving paper is routed only to a unique existing subsection, or to an
+explicitly reviewed target; ambiguous cases are left pending.  Only the
+affected leaves are drafted again, so a local update does not force the entire
+article to change or silently create an off-scope branch.
+
+The two trees communicate through paper identity and route aware evidence,
+not through a shared graph.  This separation allows one research trajectory to
+support several article subsections without making those subsections one
+online invalidation unit.  It also makes the source of each evidence paper
+explicit.  For a subsection $s$, we maintain three separate views.
+\begin{align*}
+E_s^{\mathrm{pri}} &\quad \text{(one owner used for invalidation)},\\
+E_s^{\mathrm{gen}} &\quad \text{(writer context)},\\
+E_s^{\mathrm{sup}} &\quad \text{(many-to-many support)}.
+\end{align*}
+This distinction addresses a concrete failure mode in which one legacy
+evidence list was simultaneously used for writing, support, and update
+routing.  Reducing that list to control update fan-out also reduced the
+context available to the writer.
+
+The central hypothesis is that retrieval structure and article structure
+should be optimized for different invariants.  The retrieval side should
+favor depth, relation provenance, and controlled breadth; the writing side
+should favor stable identifiers, bounded evidence, and local revisions.
+\method{} therefore treats the two trees as complementary intermediate
+representations rather than as two views of one graph.  This hypothesis leads
+to a direct experimental test: under a shared candidate pool, can the
+depth-oriented route improve structural quality without increasing the
+generation budget, and can the persistent article tree reduce online work
+without changing clean subsections?
+
+Our contributions are summarized below.
+\begin{enumerate}[leftmargin=*]
+\item a reproducible initial-generation protocol that combines temporal high
+      recall, a frozen paper/relation snapshot, and a bounded
+      \researchtree{} while preserving useful secondary relations;
+\item path-aware evidence routing with separate ownership, generation, and
+      supporting roles, followed by a persistent \articletree{} and standard
+      subsection writer;
+\item a conservative online protocol with coarse/fine scope filtering,
+      reject--quarantine--include decisions, a material-impact gate, frozen
+      article structure, abstention, and reviewed route overrides;
+\item evidence-bound reference serialization and article-grounded figure
+      generation that jointly plans structural and raster views, binds them to
+      leaf content hashes, reuses unchanged assets, and records visual QA;
+\item an auditable workflow diagnostic that reports both automatic scores and
+      direct article inspection, including the remaining claim-level and
+      visual-validation failures.
+\end{enumerate}
