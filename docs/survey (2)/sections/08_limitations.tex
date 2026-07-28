@@ -1,0 +1,38 @@
+\section{Limitations}
+
+The offline comparison now covers one ViT topic and one NLP topic.  Three
+independent generations per setting expose variability but do not replace
+multi-topic evidence, human evaluation, or significance testing; moreover, the
+ViT and NLP score protocols use different judge-repetition counts and are not
+pooled.  The new eight-variant replay cleanly distinguishes bounded 1/25-leaf
+updates from 25/25-leaf global invalidation, but it evaluates update scope,
+resource traces, and deterministic audits rather than content quality for every
+variant.  It therefore does not establish that the more localized variants
+write better surveys.  Only the earlier limitation--response quality ablation
+has a direction consistent across all three paired repeats; the
+secondary-relation and ArticleTree quality differences are mixed.  The proposed
+label-only evidence-role ablation is a prompt-level no-op and must be redesigned
+before it can support a causal claim about the role interface.
+
+Article quality remains limited even where the aggregate score is high.  Full
+uses only 8--9 final references for a broad ViT topic, subsections exceed their
+target length, and dataset/metric coverage remains the weakest score.  A strict
+reference whitelist verifies which papers may be cited, but it does not prove
+that every sentence is entailed.  Manual review finds unsupported numerical
+details and conflicting method descriptions.  Likewise, image assets are
+present and readable, but sampled figures contain unverified visual facts; no
+formal vision-based factual score is reported.
+
+The online comparison covers one matched arrival batch.  Although request
+counts, tokens, wall time, citations, and claims are traced for both methods,
+additional topics and repeated batches are needed before generalizing its
+efficiency and quality differences.  The 18-row gate pilot covers all three
+material actions.  A human reviewer checked the cases and adopted the earlier
+AI suggestions for all recorded fields; the current artifact does not retain
+an independent second annotator.
+and its sheet lacks \texttt{reviewed\_at} provenance; its perfect agreement
+should consequently be read as manually reviewed policy-label adoption rather
+than independent human-vs-AI accuracy.  Passing deterministic audits also does not replace
+sentence-level human entailment review.  The current implementation uses arXiv
+and a one-shot scheduled updater rather than a distributed long-running
+service.

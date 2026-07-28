@@ -1,121 +1,183 @@
 \section{Results}
 \label{sec:results}
 
-\subsection{Controlled Workflow Diagnostic}
+\subsection{Reporting Status}
 
-We replayed the previous unfiltered online path and the guarded path on the
-same frozen 20-paper ViT arrival snapshot while keeping the locked offline
-mainline fixed.  Table~\ref{tab:guarded-diagnostic} is a workflow diagnostic,
-not an external baseline comparison or a component ablation.  Its purpose is
-to determine whether the added scope, impact, and routing gates prevent the
-observed failure modes.
+We currently have a complete three-generation diagnostic for one topic,
+\emph{Vision Transformers for Image Recognition}.  Each generated survey was
+scored by three independent judge requests.  Generation-level means and sample
+standard deviations are reported below; failed judge requests were retried and
+were not converted to zero scores.  These runs are sufficient to audit the
+pipeline and estimate variability, but not to establish a multi-topic or
+statistically significant advantage.  In particular, all claims in this
+section are preliminary unless explicitly described as an audit result.
+The SurveyLens-1k and SurGE public-benchmark runs have not yet been executed;
+we therefore do not insert placeholder scores or make a public SOTA claim.
 
-\begin{table}[H]
+\subsection{Offline Main Comparison}
+
+Table~\ref{tab:offline-main} compares the three methods for which matched ViT
+runs are complete.  All nine outputs pass the structural/reference Hard Audit.
+The Full configuration has the highest mean text score and the lowest traced
+token and wall-time cost.  Its mean advantage is 0.190 over Flat-RAG and 0.111
+over MESS Graph.  However, the paired differences are small relative to
+generation variability: Full does not beat MESS Graph in every repeat.
+
+\begin{table*}[t]
 \centering
 \scriptsize
-\caption{Same-snapshot online workflow diagnostic.}
-\label{tab:guarded-diagnostic}
-\begin{tabular}{lrr}
+\caption{Offline Main Comparison (preliminary single-topic result).  Text
+scores are mean $\pm$ sample SD across three independent generations; every
+generation has three judge repeats.  ``Claim'' is left blank because a matched
+claim-level sample has not yet been annotated.}
+\label{tab:offline-main}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
 \toprule
-Measure & Unfiltered & Guarded\\
+Method & Text quality & Hard Audit & Claim sample & Structure & Rendered refs. & Tokens (k) & Wall time (min)\\
 \midrule
-Included in retrieval state & 20/20 & 4/20\\
-Rejected as out of scope & 0 & 16\\
-\researchtree{} supporting additions & 20 & 4\\
-New article subsections & 17 & 0\\
-Existing subsections rewritten & 3 & 1\\
-Off-scope material intrusions & 16 & 0\\
-Final sections/subsections & 6/42 & 6/25\\
-Evidence-owned references & 12/50 & 11/11\\
-Fixed text score & 3.86 & 4.43\\
+Flat-RAG
+  & $4.270\pm0.240$ & 3/3 & --
+  & no research tree; 29.7 subsections & 53.3 & 462.8 & 27.24\\
+MESS Graph
+  & $4.349\pm0.262$ & 3/3 & --
+  & 5 branches/60 papers; 28.3 subsections & 51.3 & 451.5 & 27.01\\
+Full \method{}
+  & $\mathbf{4.460\pm0.073}$ & 3/3 & --
+  & 8 primary + 6 supporting; 8 cross-links & 9.0 & 382.7 & 21.94\\
 \bottomrule
-\end{tabular}
-\end{table}
+\end{tabular}}
+\vspace{1mm}
 
-The locked offline survey scores 4.57 under the same judge profile.  Thus the
-guarded draft recovers 0.57 over the unfiltered online result but remains 0.14
-below the offline survey.  Direct inspection is more informative than the mean
-alone: the guarded output has no duplicate internal headings, balanced
-Markdown fences, 100\% reference provenance, and both required raster files.
-Only one paper passed the material-impact gate.  Its automatic subsection
-scores were separated by 0.006, so the frozen router abstained; a reviewed
-mapping placed it in the existing hardware--algorithm co-design subsection.
-No section or subsection was created, and a no-change replay changed neither
-tree nor article revision.
+\begin{minipage}{0.98\textwidth}
+\scriptsize
+Tokens include all traced text and image requests.  Reference counts are not a
+coverage metric: Full uses a strict ArticleTree evidence whitelist, whereas
+the two baselines have not yet received a matched claim-level provenance
+audit.  Full contains 28.3 subsections on average and two image assets per
+survey; visual quality is evaluated separately.
+\end{minipage}
+\end{table*}
 
-The draft is nevertheless sealed as \texttt{factcheck\_failed}.  The writer
-repeatedly crossed a paper-specific evidence boundary when describing a
-second method, despite reviewed instructions.  Figure files are present, but
-one figure is only approximately aligned with the article trajectory and no
-working vision validator was available.  Consequently, the 4.43 score proves
-neither factual publication readiness nor visual correctness.
+Direct reading qualifies the aggregate result.  Full's weakest dimension is
+dataset and metric coverage (2.00/5), and its 8--9 references are too narrow
+for a comprehensive ViT survey.  The generated articles also substantially
+exceed the nominal 700-word subsection target.  Thus Table~\ref{tab:offline-main}
+supports a controlled workflow comparison, not publication readiness.
 
-\subsection{Controlled Graph--Tree Comparison}
+\subsection{Offline Mechanism Ablation}
 
-The current end-to-end executions and the diagnostic above do not populate
-this table.  A valid comparison must regenerate all methods from a shared
-frozen pool and relation set with matched writing and judge budgets.
+Table~\ref{tab:offline-ablation} reports the valid one-topic ablations.  Removing
+limitation--response semantics decreases the score in all three paired
+generations (mean Full-minus-ablation $+0.270$), with the largest losses in
+in-depth comparison and critical analysis.  Removing secondary relations or
+the ArticleTree runtime produces smaller, directionally inconsistent
+differences.  Their current means therefore do not establish stable gains.
 
-\begin{table}[H]
-\centering
-\small
-\caption{Controlled comparison under a shared candidate pool.
-Dimension-wise scores will be reported in the final appendix.}
-\label{tab:graph-tree}
-\begin{tabular}{lrrrr}
-\toprule
-Method & Mean & Time & Tokens & Dup.\\
-\midrule
-\textsc{Flat-RAG} & \TBD{} & \TBD{} & \TBD{} & \TBD{}\\
-\textsc{Graph-Evolution} & \TBD{} & \TBD{} & \TBD{} & \TBD{}\\
-\textsc{Tree-Only} & \TBD{} & \TBD{} & \TBD{} & \TBD{}\\
-\textsc{Path-Routed} & \TBD{} & \TBD{} & \TBD{} & \TBD{}\\
-\method{} & \TBD{} & \TBD{} & \TBD{} & \TBD{}\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-The seven DeepSurvey dimensions, repeated judge variance, and retrieval
-metrics are reported in a separate dimension level table
-\TBD{after the controlled runs are complete}.
-
-\subsection{Planned Online Maintenance Benchmark}
-
-The same-snapshot diagnostic in Table~\ref{tab:guarded-diagnostic} checks
-correctness failures.  The following matched-cost benchmark remains pending
-and will compare full regeneration with the guarded local-update protocol.
-
-\begin{table}[H]
+\begin{table*}[t]
 \centering
 \scriptsize
-\caption{Full regeneration versus local regeneration.}
-\label{tab:online}
-\begin{tabular}{lrrrrr}
+\caption{Offline Mechanism Ablation (preliminary single-topic result).  The
+audit/provenance column reports Hard Audit passes followed by the number of
+rendered references owned by the corresponding ArticleTree evidence.}
+\label{tab:offline-ablation}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
 \toprule
-Setting & Added & Rewritten & Calls & Time & Unchanged\\
+Configuration & Text quality & Audit/provenance & L--R main & Secondary & Path/ArticleTree & Role intervention & Tokens (k)\\
 \midrule
-Full regeneration & \TBD{} & \TBD{} & \TBD{} & \TBD{} & \TBD{}\\
-\method{} local update & \TBD{} & \TBD{} & \TBD{} & \TBD{} & \TBD{}\\
+Full
+  & $\mathbf{4.460\pm0.073}$ & 3/3; 27/27 & 5 & 8 & on/on & stored metadata & 382.7\\
+No Limitation--Response
+  & $4.190\pm0.082$ & 3/3; 27/27 & 0 semantic & 8 & neutral/on & unchanged & 247.3\\
+No Secondary Relations
+  & $4.413\pm0.073$ & 3/3; 24/24 & 5 & 0 & on/on & unchanged & 294.0\\
+Collapsed Evidence Roles
+  & no-op & -- & 5 & 8 & on/on & labels absent; 0 calls & 0\\
+No ArticleTree
+  & $4.381\pm0.172$ & 3/3; 27/27 & 5 & 8 & on/off & not applicable & 347.9\\
+No Path Routing
+  & not run & -- & -- & -- & off/on & -- & --\\
 \bottomrule
-\end{tabular}
-\end{table}
+\end{tabular}}
+\end{table*}
 
-\subsection{Evidence-Role Study}
+The Collapsed Evidence Roles row is deliberately not assigned a synthetic
+score.  The current Full subsection prompt consumes the selected evidence
+papers but does not serialize the owner/supporting/comparison labels.  Holding
+the paper set, order, and count fixed therefore produces an identical request:
+the proposed label-only ablation is a prompt-level no-op.  A valid role
+ablation must make Full explicitly use role-specific instructions or contexts
+and remove only that use in the ablation.  Token totals are also descriptive,
+not pure efficiency effects, because several variants generate outlines and
+article lengths that differ from Full.
 
-\begin{table}[H]
+\subsection{Online Main Comparison}
+
+The final online comparison requires both methods to process the same arrival
+batch with complete request tracing.  Only the guarded-local side is currently
+available, so Table~\ref{tab:online-main} exposes the missing baseline instead
+of substituting the older locked offline score for full regeneration.
+
+\begin{table*}[t]
 \centering
-\small
-\caption{Evidence-role ablation under a frozen article structure.}
-\label{tab:evidence}
-\begin{tabular}{lrrrr}
+\scriptsize
+\caption{Online Main Comparison (current status).  N/T denotes a run for
+which request-level tracing was not recorded.  The populated row is a
+same-snapshot workflow diagnostic, not a matched efficiency comparison.}
+\label{tab:online-main}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccc}
 \toprule
-Policy & Full context & Online context & Fan-out & Mean score\\
+Method & Text quality & Changed ratio & Unchanged hash & API calls & Tokens & Wall time & Citation audit & Claim audit\\
 \midrule
-Single list & \TBD{} & \TBD{} & \TBD{} & \TBD{}\\
-Split fields & \TBD{} & \TBD{} & \TBD{} & \TBD{}\\
-Phase-aware & 12 & 3 & 1 target & \TBD{}\\
-Hybrid & \TBD{} & \TBD{} & \TBD{} & \TBD{}\\
+Full regeneration & -- & -- & -- & -- & -- & -- & -- & --\\
+Guarded local (diagnostic) & 4.43 & 1/25 (4\%) & 24/25 (96\%) & N/T & N/T & N/T & 11/11 pass & fail\\
 \bottomrule
-\end{tabular}
-\end{table}
+\end{tabular}}
+\end{table*}
 
+The guarded path rejected 16 of 20 off-scope arrivals, retained four as
+supporting evidence, and judged only one to be article-changing.  It rewrote
+one reviewed target and created no subsection.  The resulting structure and
+reference provenance pass, but a paper-specific claim/evidence boundary
+fails.  Consequently, the local draft cannot be automatically promoted, and
+no efficiency gain over full regeneration is claimed until both traced rows
+are available.
+
+\subsection{Online Decision Quality}
+
+Table~\ref{tab:online-decision} fixes the final reporting schema.  Formal
+precision, recall, and F1 require paper-level scope/material labels,
+action labels, acceptable-parent labels, and affected-leaf ground truth.
+Those annotations do not yet exist.  The counts embedded in the three action
+row labels record only cases observed in the guarded diagnostic and must not
+be read as accuracy values.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Online Decision Quality: final schema and current evidence status.}
+\label{tab:online-decision}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+Setting/action & Scope P/R/F1 & Material P/R/F1 & Action P/R/F1 & Route/parent acc. & Spurious growth & Missed novelty & Leaf P/R/F1 \\
+\midrule
+No Gate & -- & -- & -- & -- & -- & -- & --\\
+Scope Only & -- & -- & -- & -- & -- & -- & --\\
+Scope + Material & -- & -- & -- & -- & -- & -- & --\\
+\midrule
+ROUTE\_EXISTING (1 reviewed case) & -- & -- & -- & -- & -- & -- & --\\
+CREATE\_CHILD (0 cases) & -- & -- & -- & -- & -- & -- & --\\
+ABSTAIN (1 automatic case) & -- & -- & -- & -- & -- & -- & --\\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+The current online observations are nevertheless useful diagnostically: the
+automatic router abstained because its two best subsection scores differed by
+only 0.006, after which a reviewed route selected an existing subsection.
+There was no automatic structural growth, and a no-change replay changed
+neither tree nor article revision.  Appendix~\ref{sec:diagnostics} records the
+full artifact and failure-case audit.

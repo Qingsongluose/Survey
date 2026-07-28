@@ -1,0 +1,121 @@
+\section{Results}
+\label{sec:results}
+
+\subsection{Controlled Workflow Diagnostic}
+
+We replayed the previous unfiltered online path and the guarded path on the
+same frozen 20-paper ViT arrival snapshot while keeping the locked offline
+mainline fixed.  Table~\ref{tab:guarded-diagnostic} is a workflow diagnostic,
+not an external baseline comparison or a component ablation.  Its purpose is
+to determine whether the added scope, impact, and routing gates prevent the
+observed failure modes.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\caption{Same-snapshot online workflow diagnostic.}
+\label{tab:guarded-diagnostic}
+\begin{tabular}{lrr}
+\toprule
+Measure & Unfiltered & Guarded\\
+\midrule
+Included in retrieval state & 20/20 & 4/20\\
+Rejected as out of scope & 0 & 16\\
+\researchtree{} supporting additions & 20 & 4\\
+New article subsections & 17 & 0\\
+Existing subsections rewritten & 3 & 1\\
+Off-scope material intrusions & 16 & 0\\
+Final sections/subsections & 6/42 & 6/25\\
+Evidence-owned references & 12/50 & 11/11\\
+Fixed text score & 3.86 & 4.43\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The locked offline survey scores 4.57 under the same judge profile.  Thus the
+guarded draft recovers 0.57 over the unfiltered online result but remains 0.14
+below the offline survey.  Direct inspection is more informative than the mean
+alone: the guarded output has no duplicate internal headings, balanced
+Markdown fences, 100\% reference provenance, and both required raster files.
+Only one paper passed the material-impact gate.  Its automatic subsection
+scores were separated by 0.006, so the frozen router abstained; a reviewed
+mapping placed it in the existing hardware--algorithm co-design subsection.
+No section or subsection was created, and a no-change replay changed neither
+tree nor article revision.
+
+The draft is nevertheless sealed as \texttt{factcheck\_failed}.  The writer
+repeatedly crossed a paper-specific evidence boundary when describing a
+second method, despite reviewed instructions.  Figure files are present, but
+one figure is only approximately aligned with the article trajectory and no
+working vision validator was available.  Consequently, the 4.43 score proves
+neither factual publication readiness nor visual correctness.
+
+\subsection{Controlled Graph--Tree Comparison}
+
+The current end-to-end executions and the diagnostic above do not populate
+this table.  A valid comparison must regenerate all methods from a shared
+frozen pool and relation set with matched writing and judge budgets.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Controlled comparison under a shared candidate pool.
+Dimension-wise scores will be reported in the final appendix.}
+\label{tab:graph-tree}
+\begin{tabular}{lrrrr}
+\toprule
+Method & Mean & Time & Tokens & Dup.\\
+\midrule
+\textsc{Flat-RAG} & \TBD{} & \TBD{} & \TBD{} & \TBD{}\\
+\textsc{Graph-Evolution} & \TBD{} & \TBD{} & \TBD{} & \TBD{}\\
+\textsc{Tree-Only} & \TBD{} & \TBD{} & \TBD{} & \TBD{}\\
+\textsc{Path-Routed} & \TBD{} & \TBD{} & \TBD{} & \TBD{}\\
+\method{} & \TBD{} & \TBD{} & \TBD{} & \TBD{}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The seven DeepSurvey dimensions, repeated judge variance, and retrieval
+metrics are reported in a separate dimension level table
+\TBD{after the controlled runs are complete}.
+
+\subsection{Planned Online Maintenance Benchmark}
+
+The same-snapshot diagnostic in Table~\ref{tab:guarded-diagnostic} checks
+correctness failures.  The following matched-cost benchmark remains pending
+and will compare full regeneration with the guarded local-update protocol.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\caption{Full regeneration versus local regeneration.}
+\label{tab:online}
+\begin{tabular}{lrrrrr}
+\toprule
+Setting & Added & Rewritten & Calls & Time & Unchanged\\
+\midrule
+Full regeneration & \TBD{} & \TBD{} & \TBD{} & \TBD{} & \TBD{}\\
+\method{} local update & \TBD{} & \TBD{} & \TBD{} & \TBD{} & \TBD{}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Evidence-Role Study}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Evidence-role ablation under a frozen article structure.}
+\label{tab:evidence}
+\begin{tabular}{lrrrr}
+\toprule
+Policy & Full context & Online context & Fan-out & Mean score\\
+\midrule
+Single list & \TBD{} & \TBD{} & \TBD{} & \TBD{}\\
+Split fields & \TBD{} & \TBD{} & \TBD{} & \TBD{}\\
+Phase-aware & 12 & 3 & 1 target & \TBD{}\\
+Hybrid & \TBD{} & \TBD{} & \TBD{} & \TBD{}\\
+\bottomrule
+\end{tabular}
+\end{table}
+

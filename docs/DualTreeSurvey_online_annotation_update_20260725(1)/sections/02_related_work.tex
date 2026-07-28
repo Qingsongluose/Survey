@@ -1,0 +1,71 @@
+\section{Related Work}
+
+\paragraph{Automatic survey generation.}
+Early systems generated related-work summaries from a research draft
+\cite{autosurveyijcai}, whereas recent LLM pipelines retrieve source papers,
+plan an outline, draft subsections, and refine the resulting article
+\cite{autosurvey,surveyx,surveyforge,surveygeni}.  SciReviewGen provides
+large-scale data for literature-review generation \cite{scireviewgen}, while
+recent generation and evaluation frameworks expose continuing challenges in
+evidence coverage, citation support, and critical synthesis
+\cite{surveygen}.  Structure-first systems enrich initial synthesis through
+recurrent planning, paper cards, hierarchical citation graphs, conceptual
+trees, or evolving domain graphs
+\cite{itersurvey,surveyg,mvss,structsurvey}.  These systems primarily use
+structure to plan a generation run.  Our work instead studies how structured
+research evidence can remain connected to, but topologically independent
+from, a persistent article undergoing incremental maintenance.
+
+\paragraph{Structured retrieval and research trajectories.}
+Hierarchical retrieval organizes long documents into coarse-to-fine evidence
+paths \cite{raptor}.  GraphRAG summarizes communities in an entity graph
+\cite{graphrag}, while HippoRAG combines knowledge-graph structure with
+personalized PageRank for associative retrieval \cite{hipporag}.
+Reading-path methods additionally organize papers into prerequisite or
+research-transition sequences \cite{readingpath}.  These approaches
+structure documents, entities, or reading order, but do not simultaneously
+define the revision boundaries of a separately maintained survey article.
+\researchtree{} represents papers through temporally constrained
+limitation--response hypotheses and exposes an interpretable primary
+traversal while retaining secondary relations for comparison.  The resulting
+structure serves as an evidence-planning interface for writing rather than as
+the article hierarchy itself.
+
+\paragraph{Evidence-grounded generation.}
+Retrieval-augmented generation combines external retrieval with
+language-model generation \cite{rag,dpr}.  Later systems interleave retrieval
+and reasoning, critique retrieved evidence, or compress evidence before
+generation \cite{iricot,react,selfrag,recomp}.  ALCE demonstrates that fluent
+long-form answers may still lack complete citation support, motivating
+separate evaluation of prose quality and citation correctness \cite{alce}.
+These methods improve evidence use within a generation run but do not define
+persistent document state or its update boundaries.
+
+\paragraph{Incremental survey maintenance.}
+DynamicSurvey is most closely related to our maintenance setting: it models a
+survey as persistent document state and supports a frozen outline, abstaining
+paper selection, single-location routing, and localized synthesis
+\cite{dynamicsurvey}.  We adopt the same conservative maintenance objective
+but address a complementary representation problem.  \method{} maintains
+independently versioned research-relation and article states, and connects
+them through typed evidence routes that distinguish ownership, writer
+context, and non-owning support.  This separation allows research evidence to
+evolve without automatically invalidating every article location in which it
+appears, while stable article nodes bound local revision.  The distinction is
+therefore not another routing heuristic, but an explicit decoupling of
+evidence reuse from document invalidation.
+
+\paragraph{Scientific figure generation and maintenance.}
+LLM-based systems generate visualization code and infographics \cite{lida},
+scientific vector graphics \cite{automatikz}, and layout-controlled diagrams
+\cite{diagrammergpt}.  Existing evaluations show that scientific figures
+remain difficult because of spatial, numerical, and attribute constraints
+\cite{scimage}.  Recent systems support editable scientific illustrations
+\cite{autofigureedit}, learn diagram edits from paper revisions
+\cite{scdiagramedit}, or incorporate figures and tables into initial survey
+synthesis \cite{itersurvey}.  Our contribution is not a new general-purpose
+scientific image generator.  \textsc{TreeIllustrator} instead manages the
+lifecycle of survey figures by associating each artifact with a stable
+\articletree{} leaf and its source-content version.  This coupling gives text
+and figures the same revision boundary, so unchanged assets can be reused and
+only figures owned by affected leaves become regeneration candidates.

@@ -1,0 +1,59 @@
+\section{Introduction}
+
+Automatic survey generation is not merely a retrieve-then-write task.  A
+useful survey should explain how a field develops: which limitations later
+methods address, how competing responses differ, and which challenges remain
+open.  It should also remain maintainable as new work appears.  Dense
+retrieval and retrieval-augmented generation provide strong foundations for
+evidence selection and grounding \cite{dpr,rag}, but a ranked evidence list
+does not represent research trajectories or determine which parts of an
+existing article should be revised when new evidence arrives.
+
+Recent systems improve survey planning, source selection, reference
+collection, and generation-time coherence
+\cite{autosurvey,surveyforge,surveygen,
+surveyx,surveygeni,itersurvey}. Other systems organize papers or concepts with citation graphs, conceptual
+trees, or evolving domain graphs \cite{surveyg,structsurvey}.  Dynamic
+survey systems preserve article structure and constrain online edits
+\cite{dynamicsurvey}.  These directions are complementary, but they generally
+do not jointly maintain (i) an auditable, temporally ordered account of
+limitation--response relationships and (ii) a stable article representation
+with an explicitly bounded update scope.
+
+Our key insight is that these responsibilities need different representations:
+the research view preserves temporal, provenance-rich trajectories and reuse,
+whereas the article view preserves stable nodes, bounded writer context, and
+auditable invalidation.  Typed evidence routes connect the two without letting
+every supporting occurrence make all reused subsections dirty.
+
+We present \method{}, a dual-tree framework for deep survey generation and
+conservative online maintenance.  \researchtree{} organizes temporally valid
+limitation--response trajectories as a depth-bounded primary forest with
+sparse auxiliary links.  \articletree{} independently maintains the persistent
+article hierarchy and its revision boundaries, while separating evidence
+ownership from writer context and reusable support.  \textsc{GuardedUpdate}
+uses scope and material-impact gates together with conservative routing, so a
+new paper can update research state without automatically rewriting the
+article.  \textsc{TreeIllustrator} applies the same node-level ownership
+principle to reusable structural and raster figures.
+
+Across two topics under frozen-pool, matched-budget comparisons,
+\method{} achieves state of the art survey quality against flat and graph
+baselines.  In the matched online comparison, guarded local updating changes
+only one of 25 article leaves while substantially reducing calls, tokens, and
+wall time relative to full regeneration.  A controlled topology replay
+further isolates the effect of bounded article revision boundaries.
+
+Our contributions are threefold:
+\begin{enumerate}[leftmargin=*]
+\item We introduce a dual-tree representation in which \researchtree{}
+      captures auditable limitation--response trajectories, while
+      \articletree{} maintains stable article nodes and separates owning,
+      generative, and supporting evidence.
+\item We develop \textsc{GuardedUpdate}, a conservative online protocol that
+      combines scope and material-impact filtering, abstaining routing, and
+      leaf-level regeneration without changing unaffected subsections.
+\item We develop \textsc{TreeIllustrator}, which binds figures to article
+      leaves and content versions, enabling reuse of unchanged assets and
+      auditable figure maintenance.
+\end{enumerate}

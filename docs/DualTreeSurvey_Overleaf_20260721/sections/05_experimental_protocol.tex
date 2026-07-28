@@ -1,0 +1,89 @@
+\section{Experimental Protocol}
+\label{sec:experiments}
+
+\subsection{Research Questions}
+
+\begin{description}[leftmargin=1.5cm,style=nextline]
+\item[RQ1: Retrieval structure.] Does the proposed tree retain more coherent
+limitation-to-solution trajectories than a graph-based evolutionary retriever
+under the same candidate pool?
+\item[RQ2: Generation quality.] Does route evidence and a persistent article
+tree improve organization, comparison, and research-gap coverage?
+\item[RQ3: Efficiency.] Does the tree reduce repeated context, API calls,
+tokens, and writing time?
+\item[RQ4: Maintenance.] Can new papers be added while preserving stable
+subsection IDs, topic scope, and clean content outside the update targets?
+\item[RQ5: Evidence roles.] Does primary ownership reduce update fan-out
+without reducing full-generation evidence coverage?
+\item[RQ6: Figure generation.] Does leaf-grounded joint planning produce
+useful structural/raster views while content hashes reduce unnecessary image
+calls during online maintenance?
+\item[RQ7: Reliability.] Do reference, structure, claim-evidence, and visual
+audits agree with automatic scores across topics and update batches?
+\end{description}
+
+\subsection{Data and Reproducibility}
+
+The current local database contains 537,665 paper records and frozen title and
+abstract FAISS indices.  The existing development topics are
+\emph{Vision Transformers for Image Recognition} and
+\emph{Retrieval-Augmented Generation for Natural Language Processing}.
+The final study must add at least \TBD{two additional NLP or CV topics} and
+report the exact database snapshot, date range, embedding model, relation
+provider, writer model, prompts, random seeds, token budgets, and API cost.
+
+The locked ViT mainline fixes 30 initial requests, 600 temporal candidates,
+12 temporal anchors, recursive depth 2 and branch width 3, a frozen Phase-2
+pool of 81 papers and 31 relation records, an eight-node primary
+\researchtree{} budget, 12 writer evidence records, 700-word subsection
+targets, and at most two raster figures.  The lock stores hashes for every
+frozen input, both trees, the generated survey, figures, code snapshot, model
+profile, and database snapshot.  It explicitly excludes \texttt{retree2}, the
+six-expert controller, and EXP4 from this method configuration.  The guarded
+online diagnostic additionally freezes the same 20-paper arrival snapshot and
+the reviewed scope decisions.  These locks support exact workflow diagnosis;
+they do not turn a one-topic run into a controlled multi-topic comparison.
+The initial-generation lock predates the strict reference repair, whereas the
+guarded-update lock contains that repair.  The confirmed method composes the
+two, but we do not mislabel their linked diagnostic outputs as a newly rerun
+end-to-end comparison or ablation.
+
+\subsection{Baselines and Metrics}
+
+All comparisons must use the same topic, candidate pool, embedding model,
+relation model, writer model, prompt version, subsection budget, and judge.
+The required baselines are:
+
+\begin{enumerate}[leftmargin=*]
+\item \textsc{Flat-RAG}: top-$k$ semantic retrieval with no research structure;
+\item \textsc{Graph-Evolution}: graph based evolutionary retrieval, with our
+      MESS graph as the implemented instance;
+\item \textsc{Tree-Only}: the proposed research tree without the article tree;
+\item \textsc{Path-Routed}: \researchtree{} with route evidence but no
+      persistent article structure;
+\item \method{} with \articletree{} and separate evidence roles;
+\item full article regeneration for online updates;
+\item local regeneration with the proposed primary-owner routing;
+\item single-list, split-fields, phase-aware, and hybrid evidence policies.
+\end{enumerate}
+
+Survey quality is measured with the seven DeepSurvey dimensions:
+objective clarity, classification/evolution coherence, dataset and metric
+coverage, in-depth comparison, critical analysis, research gaps, and future
+work.  Each setting must be evaluated at least three times and report
+per-dimension mean, standard deviation, and disagreement.  A second judge and
+human pairwise evaluation are \TBD{required for the final main table}.
+
+Retrieval metrics include relation acceptance, temporal violations, path
+completeness, mean and maximum depth, branch width, duplicate evidence ratio,
+cross-link coverage, and topic relevance.  Maintenance metrics include wall
+time, retrieval/routing/writing time, request count, input/output tokens,
+peak context length, affected-leaf ratio, unchanged content hashes, Delta
+FAISS time, SQLite time, duplicate insertions, and recovery success.  We also
+audit off-scope intrusions, automatic structural growth, duplicate headings,
+balanced markup, reference provenance, and paper-specific claim/evidence
+boundaries.  Figure metrics include eligibility and \texttt{NO\_DIAGRAM}
+rates, raster calls, content-hash reuse, budget skips, generation failures,
+missing assets, typographic QA status, and human or vision-based semantic
+alignment.  Automatic scores are reported next to, not in place of, these
+direct article checks.

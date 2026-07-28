@@ -1,20 +1,20 @@
 \section{Conclusion}
 
-We presented \method{}, a dual tree framework for deep and online literature
-surveys.  Its locked initial path combines temporal high recall, a frozen paper
-and relation snapshot, \texttt{mess\_tree} construction of \researchtree{},
-path-aware evidence roles, a persistent \articletree{}, standard subsection
-writing, and leaf-grounded joint structural/raster figure planning.  Figure
-artifacts are addressed by article-node and content hashes, which enables
-structural fallback, bounded image calls, and reuse across versions.  Its
-online path adds scope and material-impact
-gates, updates SQLite, Delta FAISS, and \researchtree{} independently of prose,
-and routes only to unique or reviewed existing article leaves.  This separation
-prevents support from becoming broad invalidation and allows the system to
-abstain without growing the article.  The ViT workflow diagnostic confirms
-large gains in topic stability, structural preservation, reference provenance,
-and idempotency over the earlier unfiltered update.  It also reveals that a
-high aggregate score can coexist with a factual evidence-boundary failure and
-an unverified figure.  We therefore treat the confirmed mainline as a
-reproducible method and the current online writer output as a reviewable draft,
-not as evidence of state-of-the-art or unattended publication quality.
+We presented \method{}, a dual tree framework that combines temporal
+high-recall retrieval, a frozen candidate and relation snapshot,
+\texttt{mess\_tree} construction of \researchtree{}, path-aware evidence, a
+persistent \articletree{}, standard subsection writing, and leaf-grounded
+figure planning.  Its online path separately updates retrieval state and prose,
+uses scope and material-impact gates, and restricts article changes to unique
+or reviewed existing leaves.
+
+The current single-topic results provide two useful signals.  Full has the best
+mean score and lowest traced cost among Flat-RAG, MESS Graph, and Full, while
+removing limitation--response semantics consistently weakens comparison and
+critical analysis.  Other offline ablations are not yet stable.  The guarded
+online diagnostic also prevents the earlier topic drift and structural growth,
+but its claim-level failure shows why structural and reference checks cannot
+authorize publication.  The confirmed pipeline is therefore a reproducible
+method and its outputs are reviewable drafts; multi-topic runs, decision labels,
+claim entailment, and visual evaluation remain necessary for final empirical
+claims.

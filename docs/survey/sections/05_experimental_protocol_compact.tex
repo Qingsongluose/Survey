@@ -1,0 +1,26 @@
+\section{Experimental Protocol}
+\label{sec:experiments}
+
+We evaluate whether the separated trees improve survey organization and bound
+online invalidation.  The study uses a frozen 537,665-record database
+with title/abstract FAISS indices and two completed topics: \emph{Vision
+Transformers for Image Recognition} and \emph{Retrieval-Augmented Generation
+for Natural Language Processing}.
+
+For every offline topic, all methods use the same data, models, prompts, and
+subsection budget, with three independent generations per method.  We report
+per-topic means and sample standard deviations.  Quality uses the seven
+DeepSurvey dimensions; Hard Audit checks structure, citations, and references.
+
+The locked ViT workflow fixes 30 initial requests, 600 candidates, 12 anchors,
+depth 2, width 3, an 81-paper/31-relation Phase-2 pool, an eight-node primary
+\researchtree{}, and at most two raster figures.  Hashes cover all frozen
+inputs and generated artifacts.  A 25-leaf topology replay applies one
+identical update to every state and measures changed leaves, resources, length,
+and Hard Audit; it targets invalidation scope, not prose quality.
+
+For online maintenance, Full Regeneration and Guarded Local process the same
+frozen arrival batch.  We trace calls, provider tokens, wall time, changed-leaf
+ratio, unchanged hashes, citations, claims, and figure reuse.  The gate pilot
+uses 18 candidates and compares No Gate, Scope Only, and Scope + Material by
+update precision/recall/F1 and unnecessary updates.

@@ -1,0 +1,42 @@
+\section{Experimental Protocol}
+\label{sec:experiments}
+
+We evaluate three questions: whether the separated trees improve survey
+organization relative to flat and graph baselines; whether the persistent
+article state bounds online invalidation; and whether scope--material gating
+avoids unnecessary updates.  The study uses a frozen 537,665-record database
+with title/abstract FAISS indices and two completed topics: \emph{Vision
+Transformers for Image Recognition} and \emph{Retrieval-Augmented Generation
+for Natural Language Processing}.
+
+For every offline topic, Flat-RAG, MESS Graph, and Full \method{} use the same
+topic, candidate pool, embedding/relation and writer models, prompt version,
+and subsection budget.  Each method has three independent article generations.
+The ViT articles received three judge requests per generation; the blinded NLP
+articles received one request per generation.  We consequently report means
+and sample standard deviations per topic rather than pooling their scores.
+Quality uses the seven DeepSurvey dimensions: objective clarity, evolutionary
+coherence, dataset/metric coverage, in-depth comparison, critical analysis,
+research gaps, and future work.  Hard Audit checks structure, citations, and
+references; automatic scores are not substitutes for claim-level or human
+factual evaluation.
+
+The locked ViT workflow fixes 30 initial requests, 600 temporal candidates,
+12 anchors, depth 2, width 3, a Phase-2 pool of 81 papers and 31 relations,
+an eight-node primary \researchtree{}, and at most two raster figures.  Hashes
+cover frozen inputs, trees, survey, figures, code/model profiles, and database
+snapshot.  The 25-leaf topology replay applies the identical update to every
+generated state and reports changed leaves, fan-out, tokens, wall time, article
+length, and Hard Audit.  It measures invalidation scope rather than prose
+quality.
+
+For online maintenance, Full Regeneration and Guarded Local process the same
+frozen arrival batch.  We trace logical/physical API calls, provider-reported
+tokens, wall time, changed-leaf ratio, unchanged hashes, citations, claims, and
+figure reuse.  The gate pilot has 18 candidates across six topic--snapshot
+cases.  It compares No Gate, Scope Only, and Scope + Material by meaningful
+update precision/recall/F1, unnecessary updates, missed updates, and structural
+growth.  The labels were reviewed and adopted from an earlier AI-suggestion
+file. A human reviewer checked and adopted these labels for all recorded
+fields. We therefore evaluate gate behavior against a manually reviewed
+policy-label set, not independent human-vs-AI accuracy.

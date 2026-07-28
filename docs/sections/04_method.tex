@@ -103,12 +103,11 @@ In Phase~2, each current paper $p$ is passed to a limitation prompt that
 returns a technically specific limitation $\ell(p)$ and two follow-up
 queries.  For query set $Q_p$, the candidate score is merged with reciprocal
 rank fusion \cite{rrf}:
-\[
-\operatorname{rrf}(x\mid Q_p)=
-\max_{q\in Q_p}\frac{1}{k_q(x)+1}
-\;+\;\gamma\bigl(|\{q\in Q_p:x\in q\}|-1\bigr),
-\tag{8}
-\]
+\begin{align}
+\operatorname{rrf}(x\mid Q_p)
+&=\max_{q\in Q_p}\frac{1}{k_q(x)+1}\notag\\
+&\quad+\gamma\bigl(|\{q\in Q_p:x\in q\}|-1\bigr).\tag{8}
+\end{align}
 where $k_q(x)$ is the rank of $x$ under query $q$ and $\gamma=0.05$ in the
 current implementation.  Candidates that are already in the pool or that
 violate the known publication order are removed.  Each retained relation is
@@ -326,15 +325,12 @@ performed after candidate retrieval and before online routing.
 The phase-aware policy uses different contexts in different phases:
 \[
 E_s^{\mathrm{gen}}=
-\left\{
-\begin{aligned}
-&\topk_{K_{\mathrm{off}}}(C_s),
-&&\text{full generation},\\
-&E_s^{\mathrm{pri}}\cup
+\begin{cases}
+\topk_{K_{\mathrm{off}}}(C_s), & \text{offline},\\
+E_s^{\mathrm{pri}}\cup
 \topk_{K_{\mathrm{on}}}\!\left(C_s\setminus E_s^{\mathrm{pri}}\right),
-&&\text{targeted online generation}.
-\end{aligned}
-\right.
+& \text{online}.
+\end{cases}
 \tag{22}
 \]
 The supporting view remains available for analysis and future retrieval even
@@ -504,53 +500,54 @@ content hashes and performs no tree or writing update.
 \label{sec:implementation}
 
 The implementation is organized so that retrieval, article structure, and
-online state can be inspected independently.  Table~\ref{tab:code-map} maps
-the paper objects to the source modules.  This separation is also used in the
+online state can be inspected independently.  The implementation map below
+links the paper objects to the source modules.  This separation is also used in the
 online transaction: retrieval integration can remain durable while a failed
 article draft stays pending rather than being reported as a clean revision.
 
 \begin{table}[H]
 \centering
-\caption{Implementation mapping for the proposed system.}
-\label{tab:code-map}
-\begin{tabular}{p{0.30\columnwidth}p{0.60\columnwidth}}
+\scriptsize
+\textbf{Implementation map for the proposed system.}\par\smallskip
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{0.28\columnwidth}p{0.66\columnwidth}}
 \toprule
 Paper object & Source module and responsibility\\
 \midrule
 Candidate-pool retriever &
-\texttt{src/agents/researcher.py}: anti-drift anchors, limitation queries,
+\url{src/agents/researcher.py}: anti-drift anchors, limitation queries,
 temporal strata, recursive retrieval, and frozen pool/edge export.\\
 \researchtree{} &
-\texttt{src/research\_tree.py}: persistent nodes, primary edges,
+\url{src/research_tree.py}: persistent nodes, primary edges,
 cross-links, validation, statistics, and serialization.\\
 \texttt{mess\_tree} projection &
-\texttt{src/agents/tree\_builder.py}: Phase-3 planning, exact-ID filtering,
+\url{src/agents/tree_builder.py}: Phase-3 planning, exact-ID filtering,
 temporal checks, primary-parent construction, and cross-link retention.\\
 Path evidence &
-\texttt{src/tree\_evidence.py}: root-to-leaf route documents and bounded
+\url{src/tree_evidence.py}: root-to-leaf route documents and bounded
 cross-link context.\\
 \articletree{} &
-\texttt{src/article\_structure\_tree.py}: stable IDs, revisions, hashes,
+\url{src/article_structure_tree.py}: stable IDs, revisions, hashes,
 evidence roles, dirty leaves, and persistent figure metadata.\\
 Semantic routing &
-\texttt{src/article\_structure\_router.py}: subsection/section profile
-matching; \texttt{src/online/article\_tree\_updater.py}: frozen-structure
+\url{src/article_structure_router.py}: subsection/section profile
+matching; \url{src/online/article_tree_updater.py}: frozen-structure
 abstention and reviewed existing-node routes.\\
 Standard writer &
-\texttt{src/agents/writer.py}: candidate selection, primary-owner assignment,
+\url{src/agents/writer.py}: candidate selection, primary-owner assignment,
 phase-aware context, \texttt{wrtree0} subsection writing, strict references,
 and local regeneration.\\
 Figure generation &
-\texttt{src/agents/illustrator.py}: leaf-level eligibility, joint structural
+\url{src/agents/illustrator.py}: leaf-level eligibility, joint structural
 and raster planning, content-hash reuse, image budgets, provider calls,
 fallback rendering, and optional visual QA.\\
 Guarded update &
-\texttt{src/online/guarded\_update.py}: process lock, coarse/fine scope gate,
+\url{src/online/guarded_update.py}: process lock, coarse/fine scope gate,
 quarantine, material-impact actions, and change-only integration.\\
 Incremental state &
-\texttt{src/online/state\_store.py},
-\texttt{src/online/incremental\_index.py}, and
-\texttt{scripts/online/update\_once\_guarded.py}: SQLite, Delta FAISS, RRF,
+\url{src/online/state_store.py},
+\url{src/online/incremental_index.py}, and
+\url{scripts/online/update_once_guarded.py}: SQLite, Delta FAISS, RRF,
 frozen article updates, asset materialization, and manifests.\\
 \bottomrule
 \end{tabular}

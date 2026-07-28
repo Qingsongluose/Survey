@@ -3,26 +3,23 @@ Automatic literature surveys should explain how a field develops and remain
 useful when new papers appear.  We present \method{}, a dual tree framework
 that separates evidence organization from persistent article maintenance.
 Initial generation defines a binding topic scope, performs temporally
-stratified high recall retrieval, freezes the candidate pool and relation
-records, and constructs a \researchtree{} through the \texttt{mess\_tree}
-projection.  Root-to-leaf paths are exposed through separate ownership,
-generation, and supporting evidence roles.  They guide the outline, the
-\articletree{}, and standard subsection writing.  A leaf-level figure planner
-then generates a diagram only when the written evidence supports a mechanism,
-taxonomy, trend, comparison, or pipeline.  It jointly produces a structural
-view, a raster-image prompt, expected labels, and a caption.  Each figure is
-bound to its article node and source-content hash, so unchanged figures are
-reused and failed raster generation falls back to the structural view.  An
-optional vision inspector checks rendered words and symbols without claiming
-semantic verification.  Online maintenance is deliberately conservative: an embedding
-filter and a scope classifier reject or quarantine off-scope arrivals, a
-material-impact gate separates supporting evidence from article-changing
-evidence, and a frozen \articletree{} accepts only a unique or reviewed route
-to an existing subsection.  Otherwise the system abstains rather than growing
-the article automatically.  A controlled Vision Transformer workflow
-diagnostic shows that these guards remove off-scope branches and improve a
-fixed text score from 3.86 to 4.43, while the locked offline survey scores
-4.57.  Reference and structure checks pass, but claim-level evidence review
-still fails for the generated update; therefore we do not claim unattended
-publication or state-of-the-art survey quality.
+stratified high-recall retrieval, freezes the candidate pool and relation
+records, and projects them into a \researchtree{}.  Root-to-leaf paths and
+separate ownership, generation, and supporting evidence roles guide the
+outline, the \articletree{}, subsection writing, and leaf-grounded figure
+planning.  Online maintenance is conservative: scope and material-impact gates
+filter new papers, while a frozen \articletree{} accepts only a unique or
+reviewed route to an existing subsection and otherwise abstains.  In a
+preliminary single-topic Vision Transformer comparison with three independent
+generations, Full \method{} scores $4.460\pm0.073$, compared with
+$4.349\pm0.262$ for MESS Graph and $4.270\pm0.240$ for Flat-RAG, while all
+outputs pass the structural/reference Hard Audit.  Removing
+limitation--response semantics reduces the score to $4.190\pm0.082$ in a
+direction consistent across repeats; secondary-relation and ArticleTree
+ablations are inconclusive.  A separate same-snapshot online diagnostic removes
+16 off-scope intrusions and changes only one of 25 subsections, but the updated
+claim audit fails.  Manual review also finds narrow literature coverage and
+unverified numerical and visual details.  We therefore report the current
+results as workflow evidence, not as statistically significant survey-quality
+gains or unattended publication readiness.
 \end{abstract}

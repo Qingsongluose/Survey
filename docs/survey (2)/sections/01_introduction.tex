@@ -1,0 +1,103 @@
+\section{Introduction}
+
+Automatic survey generation is not merely a retrieve-then-write task.  A
+useful survey should explain how a field develops: which limitations later
+methods are presented as addressing, how competing responses differ, and
+which challenges remain unresolved.  It should also remain maintainable as
+new work appears.  Dense retrieval and retrieval-augmented generation provide
+an effective foundation for evidence selection and grounding
+\cite{dpr,rag}, but a ranked evidence list captures neither paper-level
+research trajectories nor the parts of an existing article that should be
+reconsidered when new evidence arrives.
+
+Recent systems improve hierarchical planning, source quality, online
+reference collection, and generation-time coherence
+\cite{autosurvey,surveyforge,surveygen,surveyx,surveygeni,itersurvey}.
+Structured variants further organize papers or concepts through hierarchical
+citation graphs, aligned conceptual trees, or evolving domain graphs
+\cite{surveyg,mvss,structsurvey}, primarily to support initial synthesis.
+Dynamic-survey systems instead preserve an article structure and constrain
+online edits through abstaining routing and localized synthesis
+\cite{dynamicsurvey}.  These objectives are complementary, yet existing
+systems have largely optimized them separately: they do not jointly maintain
+(i) an auditable, temporally ordered account of how papers may respond to
+earlier limitations and (ii) a stable article representation with an
+explicitly bounded update scope.
+
+Our key design insight is that these two representations should be separated
+because they obey different invariants.  A research representation should
+preserve temporal order, relation provenance, alternative lineages, and
+many-to-many evidence reuse.  An article representation should preserve
+stable node identities, bounded writer context, and auditable invalidation.
+A single shared structure creates a tension between these requirements.  If
+every supporting occurrence controls invalidation, a paper reused for
+comparison across several subsections can unnecessarily mark all of them
+dirty; pruning those occurrences to reduce update fan-out instead removes
+useful synthesis context.  We therefore share paper identities and typed
+evidence routes across two representations while keeping their topologies and
+update semantics independent.
+
+We present \method{}, a dual-representation framework for deep survey
+generation and conservative online maintenance.  Anti-drift expansion and
+limitation-driven recursive retrieval first produce a frozen candidate pool
+and a set of temporally constrained relation records.  \researchtree{}
+projects these records into a depth-bounded primary forest augmented with
+sparse cross-links.  A paper has at most one primary parent, so root-to-leaf
+paths remain interpretable, while bounded auxiliary edges retain alternative
+comparison evidence.  The stored limitation--response relations are
+provenance-bearing hypotheses for retrieval and writing, rather than claims
+of verified scientific causality.
+
+\articletree{} independently maintains the persistent article hierarchy,
+stable section identifiers, content hashes, revision state, and artifact
+ownership.  Each leaf distinguishes evidence that it owns, evidence supplied
+to its writer, and non-owning support from other routes.  Evidence can thus be
+reused broadly during full generation without making every occurrence an
+automatic update target.  For a newly ingested paper, \textsc{GuardedUpdate}
+combines coarse and fine scope filters with a material-impact gate and
+conservative existing-leaf routing.  Support-only papers can update the
+research state without changing the article; ambiguous routes abstain, and a
+reviewed override may name an existing leaf.  Automatic structural growth is
+disabled during unattended maintenance.  \textsc{TreeIllustrator} applies the
+same ownership principle to structural and raster figures by binding each
+asset to a leaf ID and content hash, allowing unchanged assets to be reused.
+
+We evaluate the framework under frozen-pool, matched-budget comparisons on a
+vision topic, \emph{Vision Transformers for Image Recognition}, and an NLP
+topic, \emph{Retrieval-Augmented Generation for Natural Language Processing}.
+Each topic has three independent article generations for Flat-RAG, MESS Graph,
+and Full \method{}.  Full is the highest-scoring method within both topics;
+the topic-level scores and their judge protocols are reported separately rather
+than pooled.  In the completed same-snapshot online comparison, guarded local
+updating preserves 24 of 25 leaf hashes while reducing logical calls from 25
+to 1, provider-reported tokens from 237,875 to 10,731, and wall time from
+731.7 to 147.9 seconds.  The controlled comparison also passes the reported
+citation and claim audits for both methods.  These results establish bounded
+maintenance on one arrival batch; they do not establish human factual
+correctness or broad cross-domain generalization.
+
+A separate three-repeat topology and mechanism replay isolates the revision
+boundary itself.  All eight tested variants pass the deterministic Hard
+Audit, but Full \method{} changes only one of 25 leaves (fan-out 0.04), whereas
+a single shared tree, a ResearchTree-only design, and flat evidence coupled to
+an ArticleTree each change all 25 leaves (fan-out 1.00).  This result supports
+the role of a separately maintained article state and bounded evidence routing;
+the replay is not used as a substitute for content-quality or claim-level
+evaluation.
+
+Our contributions are threefold:
+\begin{enumerate}[leftmargin=*]
+\item We introduce the dual-tree representation of \method{}: a temporally
+      valid \researchtree{} captures auditable limitation--solution
+      trajectories with bounded auxiliary relations, while a persistent
+      \articletree{} maintains stable article nodes and separates ownership,
+      generation, and supporting evidence.
+\item We develop \textsc{GuardedUpdate}, a conservative online protocol that
+      combines coarse and fine scope filtering, reject--quarantine--include
+      decisions, a material-impact gate, abstaining and reviewable routing,
+      and leaf-level regeneration without changing unaffected subsections.
+\item We develop \textsc{TreeIllustrator}, which grounds structural and raster
+      figures in \articletree{} leaves, binds each asset to its owning node and
+      content hash, reuses unchanged figures across updates, and records
+      explicit visual-validation status.
+\end{enumerate}

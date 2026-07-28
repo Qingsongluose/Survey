@@ -1,0 +1,104 @@
+% ----------------------------------------------------------------------
+% AAAI 2027 working manuscript
+% If an official AAAI style file is present in the Overleaf project, this
+% manuscript uses it automatically.  Without that file it falls back to a
+% normal article layout so that the draft still compiles.  The fallback is
+% only for content review; the final submission must use the official AAAI
+% style released for the submission year.
+% ----------------------------------------------------------------------
+\documentclass[10pt,letterpaper]{article}
+\makeatletter
+\IfFileExists{aaai2027.sty}{%
+  \usepackage[submission]{aaai2027}%
+}{%
+  \IfFileExists{aaai27.sty}{%
+    \usepackage[submission]{aaai27}%
+  }{%
+    \IfFileExists{aaai26.sty}{%
+      \usepackage[submission]{aaai26}%
+    }{%
+      \IfFileExists{aaai25.sty}{%
+        \usepackage[submission]{aaai25}%
+      }{%
+        \usepackage[margin=1in]{geometry}%
+        \usepackage{fancyhdr}%
+        \pagestyle{fancy}%
+        \fancyhf{}%
+        \fancyfoot[C]{\thepage}%
+      }%
+    }%
+  }%
+}%
+\makeatother
+\usepackage{url}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{multirow}
+\usepackage{float}
+
+% Keep the PDF text layer searchable and Unicode-safe when using pdfLaTeX.
+\ifdefined\pdfgentounicode
+  \pdfgentounicode=1
+\fi
+
+\newcommand{\method}{DualTreeSurvey}
+\newcommand{\researchtree}{ResearchTree}
+\newcommand{\articletree}{ArticleStructureTree}
+\newcommand{\topk}{\operatorname{TopK}}
+\newcommand{\RRF}{\operatorname{RRF}}
+\newcommand{\cosine}{\operatorname{cos}}
+\newcommand{\argmax}{\operatorname*{arg\,max}}
+\newcommand{\argmin}{\operatorname*{arg\,min}}
+\newcommand{\E}{\mathcal{E}}
+\newcommand{\Papers}{\mathcal{P}}
+\newcommand{\Routes}{\mathcal{R}}
+
+\title{A Dual Tree Framework with Separate Evidence Roles\\
+for Deep and Online Literature Surveys}
+
+\author{
+Anonymous Author(s)
+}
+\affiliations{
+
+}
+\begin{document}
+\maketitle
+
+% Section sources are kept separate for easier collaborative editing.
+\input{sections/00_abstract}
+
+\input{sections/01_introduction}
+
+\input{sections/02_related_work}
+
+% The detailed mathematical formulation and requirements are moved to the
+% supplementary material to keep the anonymous main paper within the page
+% budget.
+
+\input{sections/04_method}
+
+\input{sections/05_experimental_protocol_compact}
+
+\input{sections/06_results}
+
+% Limitations are retained in the supplementary manuscript to preserve the
+% seven-page technical-content budget of the anonymous main paper.
+
+\input{sections/09_conclusion}
+
+% Acknowledgements are omitted from the anonymous submission.
+
+% The detailed execution checklist and diagnostics are retained in
+% sections/07_evaluation_plan.tex and sections/11_diagnostics.tex for the
+% supplementary material; they are excluded from the anonymous main paper.
+
+\FloatBarrier
+\input{references}
+
+\end{document}

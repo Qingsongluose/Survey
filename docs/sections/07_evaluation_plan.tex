@@ -1,51 +1,54 @@
-\section{Evaluation Completeness and Ablation Plan}
+\section{Evaluation Completeness and Remaining Runs}
 \label{sec:missing}
 
-The following experiments are required before making the corresponding
-claims.  They are listed explicitly so that the final study can be reproduced
-from the manuscript rather than inferred from preliminary runs.
+The tables in Section~\ref{sec:results} deliberately expose incomplete cells.
+The following runs and annotations are required before the corresponding rows
+can be presented as final results.
 
 \begin{enumerate}[leftmargin=*]
-\item \textbf{Structured-retrieval quality and cost.} Run
-      \textsc{Flat-RAG}, \textsc{Graph-Evolution}, \textsc{Tree-Only},
-      \textsc{Path-Routed}, and \method{} on at least three topics with a
-      frozen candidate pool.  Record identical model calls, tokens, wall time,
-      path depth, duplicate evidence, and all seven textual scores.
-\item \textbf{Depth and relation ablations.} Compare breadth first, greedy,
-      and beam expansion with the proposed construction under a depth budget.
-      Remove limitation prompts, temporal strata, route evidence, and
-      cross-links one at a time.
-\item \textbf{Article-tree ablations.} Compare a flat outline, global
-      regeneration, random routing, automatic structural growth, frozen-tree
-      routing with abstention, and reviewed overrides.  Measure unchanged
-      hashes, off-scope intrusions, and structural drift.
-\item \textbf{Evidence-role ablations.} Compare the legacy single list,
-      split fields, phase-aware, and hybrid policies on a frozen outline.
-      Report generation evidence count, online target count, peak context,
-      token cost, and quality with repeated judges.
-\item \textbf{Online system ablations.} Compare SQLite versus no
-      deduplication, Delta FAISS versus full rebuild, watermark versus no
-      watermark, stable IDs versus regenerated IDs, and local versus global
-      writing.  Include an interrupted run and a repeated watermark window.
-\item \textbf{Citation binding.} Extend the current evidence whitelist to
-      paper-ID-bound generation tokens before reporting citation recall,
-      unknown-citation rate, and duplicate-title behavior across topics.
-\item \textbf{Dataset and metric coverage.} Add a dedicated structured
-      dataset/metric table and run the planned G10 ablation; do not infer
-      coverage from a single prose judge score.
-\item \textbf{Figure-generation ablations and visual evaluation.} Compare
-      structural-only, raster-only, and joint structural/raster planning;
-      remove content-hash reuse, the global image budget, and the typographic
-      inspector in turn.  Measure eligibility precision, image calls, reuse,
-      failures, missing assets, and update cost.  Render generated diagrams
-      and evaluate semantic alignment, visual clarity, typography, and
-      information density with a vision-capable judge and human readers.  Keep
-      visual scores separate from the text-only DeepSurvey score.
-\item \textbf{Claim-level grounding.} Evaluate every changed claim against its
-      paper-specific evidence packet, including negative and boundary cases.
-      A failed entailment must block automatic article-version promotion.
-\item \textbf{Judge reliability.} Repeat each setting at least three times,
-      add a second judge where budget permits, and include human pairwise
-      judgments on a sampled subset.  Report mean and standard deviation
-      instead of a single ceiling score.
+\item \textbf{Public-benchmark comparison.}  Complete the pinned
+      SurveyLens-1k 100-topic, ten-discipline protocol and the 41-topic SurGE
+      test protocol with three Full \method{} repeats per topic (300 and 123
+      surveys, respectively).  SurveyLens first requires an exact paired-topic
+      manifest and a leakage-audited cross-discipline retrieval snapshot;
+      SurGE requires a dedicated index over all 1,086,992 official corpus
+      records.  Run the matched Qwen3-30B-A3B and Qwen2.5-14B-Instruct tracks,
+      keep any production-model track separate, apply the pinned official
+      evaluators, and report content, canonical/information coverage, citation
+      precision/recall/F1, citation entailment, structure/outline quality,
+      critical analysis, cross-paper synthesis, calls, tokens, cost, and wall
+      time.  SurveyBench remains optional until its exact release is pinned.
+\item \textbf{Offline main comparison.}  Repeat Flat-RAG, MESS Graph, and Full
+      \method{} on the two remaining E02 topics with the same frozen inputs,
+      three independent generations, three judge requests per survey, full
+      request traces, and a matched claim sample.  Report topic-level as well
+      as pooled results rather than treating the current ViT run as formal
+      three-topic evidence.
+\item \textbf{Offline mechanism ablation.}  Repeat the valid ViT ablations on
+      the second A-group topic.  Implement No Path Routing if it remains in the
+      final table.  Redesign the Collapsed Evidence Roles setting so that Full
+      explicitly consumes role-specific labels, instructions, or contexts and
+      the ablation removes only that signal; the current label-only design is
+      request-identical and cannot yield a valid effect estimate.
+\item \textbf{Online main comparison.}  Run Full Regeneration and Guarded Local
+      on the same frozen arrival snapshots.  Trace logical API calls, input and
+      output tokens, wall time, changed-leaf ratio, unchanged hashes, citations,
+      claim entailment, and figure reuse for both rows.  The locked offline
+      survey is not a substitute for the missing Full Regeneration run.
+\item \textbf{Online decision quality.}  Annotate paper-level scope and
+      material impact, the correct action, all acceptable parent nodes, and
+      affected leaves.  Only then compute policy-level precision, recall, and
+      F1; route/parent accuracy; spurious growth; missed novelty; and
+      affected-leaf precision/recall.  Include sufficient
+      \texttt{CREATE\_CHILD} and \texttt{ABSTAIN} cases rather than reporting a
+      single reviewed route.
+\item \textbf{Claim, coverage, and visual evaluation.}  Evaluate changed and
+      sampled offline claims against paper-specific evidence packets.  Add a
+      structured dataset/metric coverage table, and evaluate generated figures
+      with a vision-capable factual judge and human readers.  Keep visual scores
+      separate from the text-only DeepSurvey score.
+\item \textbf{Reliability and reporting.}  Add a second judge or human pairwise
+      evaluation, report model/request identifiers and costs, and test whether
+      conclusions persist across topics and writer models.  No statistical
+      significance claim should precede these runs.
 \end{enumerate}

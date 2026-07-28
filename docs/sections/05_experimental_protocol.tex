@@ -28,7 +28,7 @@ The current local database contains 537,665 paper records and frozen title and
 abstract FAISS indices.  The existing development topics are
 \emph{Vision Transformers for Image Recognition} and
 \emph{Retrieval-Augmented Generation for Natural Language Processing}.
-The final study must add at least \TBD{two additional NLP or CV topics} and
+The final study must add at least two additional NLP or CV topics and
 report the exact database snapshot, date range, embedding model, relation
 provider, writer model, prompts, random seeds, token budgets, and API cost.
 
@@ -48,23 +48,75 @@ guarded-update lock contains that repair.  The confirmed method composes the
 two, but we do not mislabel their linked diagnostic outputs as a newly rerun
 end-to-end comparison or ablation.
 
+\subsection{Public-Benchmark Generalization}
+
+The external-validity study uses two public benchmarks under their pinned
+official protocols.  SurveyLens-1k contains 1,000 paired human surveys across
+ten disciplines; its system comparison gives each method 100 topics (ten per
+discipline) and averages three trials per system--topic cell
+\cite{surveylens}.  We therefore run Full \method{} on the same 100-topic
+manifest with three independent full-system repeats.  The primary
+architecture-controlled track uses Qwen3-30B-A3B, matching the open-source
+systems in the benchmark.  Because SurveyLens does not prescribe a common
+retrieval corpus, our cross-discipline retrieval snapshot, temporal cutoff,
+and canonical-survey exclusion audit are versioned separately.  The present
+CS-focused local database is not used for this formal cross-discipline result.
+
+SurGE provides 205 expert-validated surveys and a retrieval corpus of
+1,086,992 papers \cite{surge}.  Its released test outputs cover survey IDs
+0--40; we run those 41 topics, three repeats each, against a dedicated FAISS
+index constructed only from the official corpus.  The matched-backbone track
+uses Qwen2.5-14B-Instruct, following the specialized-agent comparison.  Using
+our existing AutoSurvey database would change the benchmark retrieval task
+and is prohibited by the runner.  A current production-model track may be
+reported separately for both benchmarks, but it is neither pooled with nor
+substituted for the matched-backbone architecture comparison.
+
+Across both benchmarks we retain their native metrics and add one common
+reporting layer.  SurveyLens contributes discipline-aware Outline, Content,
+and Reference scores plus redundancy-aware alignment F1 and thresholded
+MaxSim.  SurGE contributes reference coverage, document/section/sentence
+citation accuracy, Structure Quality Score, Soft-Heading Recall, ROUGE-L,
+BLEU, and Content Quality Score.  We additionally report exact canonical
+bibliography and in-text citation precision, recall, and F1; citation
+entailment and metadata-resolution rate; a locked three-repeat judge for
+critical analysis and cross-paper synthesis; logical request count;
+prompt/completion/total tokens; wall time; and cost under a timestamped price
+sheet.  Released baselines without traces or invoices receive ``N/R'', not an
+imputed zero.  No cross-benchmark scalar is formed from these heterogeneous
+metrics.
+
+The public main track runs Full \method{} with necessary figure generation
+enabled and a maximum of two raster images per survey.  Although neither
+official evaluator scores figure semantics, image calls, cost, and wall time
+remain part of the end-to-end result.  Figure quality is reported separately
+under RQ6.  Any zero-image compatibility run is labeled Text-only auxiliary
+and cannot replace Full \method{} in the public main table.
+
+SurveyBench \cite{surveybench} is reserved as an optional third benchmark.
+It is activated only after its exact public dataset, evaluator, split, and
+version are pinned; it is not conflated with a different same-name dataset.
+
 \subsection{Baselines and Metrics}
 
 All comparisons must use the same topic, candidate pool, embedding model,
 relation model, writer model, prompt version, subsection budget, and judge.
-The required baselines are:
+The final tables organize the required settings as follows:
 
 \begin{enumerate}[leftmargin=*]
 \item \textsc{Flat-RAG}: top-$k$ semantic retrieval with no research structure;
 \item \textsc{Graph-Evolution}: graph based evolutionary retrieval, with our
       MESS graph as the implemented instance;
-\item \textsc{Tree-Only}: the proposed research tree without the article tree;
-\item \textsc{Path-Routed}: \researchtree{} with route evidence but no
-      persistent article structure;
-\item \method{} with \articletree{} and separate evidence roles;
-\item full article regeneration for online updates;
-\item local regeneration with the proposed primary-owner routing;
-\item single-list, split-fields, phase-aware, and hybrid evidence policies.
+\item Full \method{} with path routing, \articletree{}, and separate evidence
+      roles;
+\item offline mechanism ablations that remove limitation--response semantics,
+      secondary relations, evidence-role use, the ArticleTree runtime, or path
+      routing one component at a time;
+\item full article regeneration and guarded local regeneration on an identical
+      online arrival batch;
+\item online decision variants with no gate, a scope-only gate, and scope plus
+      material-impact gates, followed by separate evaluation of
+      \texttt{ROUTE\_EXISTING}, \texttt{CREATE\_CHILD}, and \texttt{ABSTAIN}.
 \end{enumerate}
 
 Survey quality is measured with the seven DeepSurvey dimensions:
@@ -72,7 +124,7 @@ objective clarity, classification/evolution coherence, dataset and metric
 coverage, in-depth comparison, critical analysis, research gaps, and future
 work.  Each setting must be evaluated at least three times and report
 per-dimension mean, standard deviation, and disagreement.  A second judge and
-human pairwise evaluation are \TBD{required for the final main table}.
+human pairwise evaluation remain required for the final main table.
 
 Retrieval metrics include relation acceptance, temporal violations, path
 completeness, mean and maximum depth, branch width, duplicate evidence ratio,

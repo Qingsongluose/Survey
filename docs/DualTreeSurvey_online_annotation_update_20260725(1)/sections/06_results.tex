@@ -1,0 +1,210 @@
+\section{Results}
+\label{sec:results}
+
+\subsection{Reporting Status}
+
+We currently have a complete three-generation diagnostic for one topic,
+\emph{Vision Transformers for Image Recognition}.  Each generated survey was
+scored by three independent judge requests.  Generation-level means and sample
+standard deviations are reported below; failed judge requests were retried and
+were not converted to zero scores.  These runs are sufficient to audit the
+pipeline and estimate variability, but not to establish a multi-topic or
+statistically significant advantage.  In particular, all claims in this
+section are preliminary unless explicitly described as an audit result.
+
+\subsection{Offline Main Comparison}
+
+Table~\ref{tab:offline-main} compares the three methods for which matched ViT
+runs are complete.  All nine outputs pass the structural/reference Hard Audit.
+The Full configuration has the highest mean text score and the lowest traced
+token and wall-time cost.  Its mean advantage is 0.190 over Flat-RAG and 0.111
+over MESS Graph.  However, the paired differences are small relative to
+generation variability: Full does not beat MESS Graph in every repeat.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Offline Main Comparison (preliminary single-topic result).  Text
+scores are mean $\pm$ sample SD across three independent generations; every
+generation has three judge repeats.  ``Claim'' is left blank because a matched
+claim-level sample has not yet been annotated.}
+\label{tab:offline-main}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+Method & Text quality & Hard Audit & Claim sample & Structure & Rendered refs. & Tokens (k) & Wall time (min)\\
+\midrule
+Flat-RAG
+  & $4.270\pm0.240$ & 3/3 & --
+  & no research tree; 29.7 subsections & 53.3 & 462.8 & 27.24\\
+MESS Graph
+  & $4.349\pm0.262$ & 3/3 & --
+  & 5 branches/60 papers; 28.3 subsections & 51.3 & 451.5 & 27.01\\
+Full \method{}
+  & $\mathbf{4.460\pm0.073}$ & 3/3 & --
+  & 8 primary + 6 supporting; 8 cross-links & 9.0 & 382.7 & 21.94\\
+\bottomrule
+\end{tabular}}
+\vspace{1mm}
+
+\begin{minipage}{0.98\textwidth}
+\scriptsize
+Tokens include all traced text and image requests.  Reference counts are not a
+coverage metric: Full uses a strict ArticleTree evidence whitelist, whereas
+the two baselines have not yet received a matched claim-level provenance
+audit.  Full contains 28.3 subsections on average and two image assets per
+survey; visual quality is evaluated separately.
+\end{minipage}
+\end{table*}
+
+Direct reading qualifies the aggregate result.  Full's weakest dimension is
+dataset and metric coverage (2.00/5), and its 8--9 references are too narrow
+for a comprehensive ViT survey.  The generated articles also substantially
+exceed the nominal 700-word subsection target.  Thus Table~\ref{tab:offline-main}
+supports a controlled workflow comparison, not publication readiness.
+
+\subsection{Controlled Topology and Mechanism Ablation}
+
+The earlier content-scored single-topic ablations found that removing
+limitation--response semantics decreased the score in all three paired
+generations: Full scored $4.460\pm0.073$ and No Limitation--Response scored
+$4.190\pm0.082$.  No Secondary Relations ($4.413\pm0.073$) and No
+ArticleTree ($4.381\pm0.172$) had smaller, directionally inconsistent
+differences.  We therefore retain the first result as preliminary content
+evidence but do not treat the latter differences as stable quality gains.
+
+Table~\ref{tab:controlled-ablation} reports the new controlled replay suite.
+All eight variants pass the Hard Audit, and their mean article lengths lie in
+a narrow range of 202,267--210,664 characters.  The primary separation is in
+update scope.  Full \method{} and ArticleTree-only each change 1/25 leaves,
+whereas Single Shared Tree, ResearchTree-only, and Flat Evidence + ArticleTree
+change 25/25.  Thus an auditable final article is not sufficient by itself:
+flat evidence incidence still causes global invalidation, while the full
+separation of article state from research reuse preserves the bounded target.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\caption{Controlled topology and mechanism replay.  Tokens and wall time are
+mean $\pm$ sample SD over R1--R3; article characters are the three-run mean.
+Every variant is replayed against the same 25-leaf article state.  The table
+reports trace and audit outcomes, not text-quality scores.}
+\label{tab:controlled-ablation}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrrr}
+\toprule
+Group & Variant & Tokens & Wall time (s) & Article chars & Hard Audit & Changed leaves & Fan-out\\
+\midrule
+Topology & Full \method{} & $296{,}068\pm5{,}299$ & $632.3\pm105.1$ & 206,490 & 3/3 pass & 1/25 & 0.04\\
+Topology & Single Shared Tree & $285{,}849\pm4{,}302$ & $556.9\pm31.4$ & 202,267 & 3/3 pass & 25/25 & 1.00\\
+Topology & ResearchTree-only & $289{,}792\pm4{,}047$ & $571.3\pm37.1$ & 207,033 & 3/3 pass & 25/25 & 1.00\\
+Topology & ArticleTree-only & $277{,}574\pm5{,}216$ & $1{,}047.3\pm755.7$ & 210,664 & 3/3 pass & 1/25 & 0.04\\
+Topology & Flat Evidence + ArticleTree & $278{,}213\pm4{,}817$ & $645.9\pm123.2$ & 207,730 & 3/3 pass & 25/25 & 1.00\\
+\midrule
+Mechanism & No Path Routing & $277{,}041\pm2{,}249$ & $528.7\pm70.9$ & 208,958 & 3/3 pass$^{*}$ & 1/25 & 0.04\\
+Mechanism & No Limitation--Response & $292{,}076\pm2{,}691$ & $579.9\pm12.9$ & 204,658 & 3/3 pass & 1/25 & 0.04\\
+Mechanism & No Secondary Relations & $287{,}218\pm951$ & $561.3\pm11.3$ & 203,148 & 3/3 pass & 1/25 & 0.04\\
+\bottomrule
+\end{tabular}}
+\vspace{0.5mm}
+
+\begin{minipage}{0.98\textwidth}
+\scriptsize
+$^{*}$The accepted R2 trace for No Path Routing is the first retry.  Exact
+per-repeat token, time, and P/L request traces are in
+Appendix~\ref{tab:controlled-ablation-runs}.
+\end{minipage}
+\end{table*}
+
+The resource traces do not show a Full efficiency win: Full uses more tokens
+than every tested variant, and the ArticleTree-only wall-time estimate is
+dominated by one slow repeat.  The defensible conclusion from this suite is
+therefore narrower--the proposed state separation bounds update fan-out while
+keeping article length and deterministic audit success comparable.  Removing
+path routing, limitation--response semantics, or secondary relations does not
+change the 1/25 update target in this replay, so their contribution must be
+judged through trajectory and content-quality evaluation rather than fan-out.
+
+The Collapsed Evidence Roles setting remains excluded from the table because
+the current Full subsection prompt consumes the selected papers but does not
+serialize the owner/supporting/comparison labels.  Holding the paper set,
+order, and count fixed produces an identical request.  A valid role ablation
+must make Full explicitly use role-specific instructions or contexts and then
+remove only that signal.
+
+\subsection{Online Main Comparison}
+
+The final online comparison requires both methods to process the same arrival
+batch with complete request tracing.  Only the guarded-local side is currently
+available, so Table~\ref{tab:online-main} exposes the missing baseline instead
+of substituting the older locked offline score for full regeneration.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Online Main Comparison (current status).  N/T denotes a run for
+which request-level tracing was not recorded.  The populated row is a
+same-snapshot workflow diagnostic, not a matched efficiency comparison.}
+\label{tab:online-main}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+Method & Text quality & Changed ratio & Unchanged hash & API calls & Tokens & Wall time & Citation audit & Claim audit\\
+\midrule
+Full regeneration & -- & -- & -- & -- & -- & -- & -- & --\\
+Guarded local (diagnostic) & 4.43 & 1/25 (4\%) & 24/25 (96\%) & N/T & N/T & N/T & 11/11 pass & fail\\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+The guarded path rejected 16 of 20 off-scope arrivals, retained four as
+supporting evidence, and judged only one to be article-changing.  It rewrote
+one reviewed target and created no subsection.  The resulting structure and
+reference provenance pass, but a paper-specific claim/evidence boundary
+fails.  Consequently, the local draft cannot be automatically promoted, and
+no efficiency gain over full regeneration is claimed until both traced rows
+are available.
+
+\subsection{Online Decision Quality}
+
+Table~\ref{tab:online-decision} fixes the final reporting schema.  Formal
+precision, recall, and F1 require paper-level scope/material labels,
+action labels, acceptable-parent labels, and affected-leaf ground truth.
+The received annotation template contains 18 rows from six topic--snapshot
+cases (12 distinct papers), but its validation output is
+\texttt{incomplete\_or\_invalid\_human\_annotation}: all human-label,
+rationale, and reviewer-provenance fields are empty.  The accompanying AI
+suggestions are review aids rather than human gold.  Consequently, none of
+the cells below is estimable from the received files.  The counts embedded in
+the three action row labels record only cases observed in the guarded
+diagnostic and must not be read as accuracy values.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Online Decision Quality: final schema and current evidence status.}
+\label{tab:online-decision}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+Setting/action & Scope P/R/F1 & Material P/R/F1 & Action P/R/F1 & Route/parent acc. & Spurious growth & Missed novelty & Leaf P/R/F1 \\ 
+\midrule
+No Gate & -- & -- & -- & -- & -- & -- & --\\
+Scope Only & -- & -- & -- & -- & -- & -- & --\\
+Scope + Material & -- & -- & -- & -- & -- & -- & --\\
+\midrule
+ROUTE\_EXISTING (1 review-assisted diagnostic) & -- & -- & -- & -- & -- & -- & --\\
+CREATE\_CHILD (0 diagnostic cases) & -- & -- & -- & -- & -- & -- & --\\
+ABSTAIN (1 automatic case) & -- & -- & -- & -- & -- & -- & --\\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+The current online observations are nevertheless useful diagnostically: the
+automatic router abstained because its two best subsection scores differed by
+only 0.006, after which a review-assisted mapping selected an existing
+subsection.  There was no automatic structural growth, and a no-change replay
+changed neither tree nor article revision.  These are workflow observations,
+not validated action labels; Appendix~\ref{sec:diagnostics} records the full
+artifact and failure-case audit.

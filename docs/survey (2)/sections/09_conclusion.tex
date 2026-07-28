@@ -1,0 +1,31 @@
+\section{Conclusion}
+
+We presented \method{}, a dual tree framework for deep and online literature
+surveys.  Its locked initial path combines temporal high recall, a frozen paper
+and relation snapshot, construction of \researchtree{},
+path-aware evidence roles, a persistent \articletree{}, standard subsection
+writing, and leaf-grounded joint structural/raster figure planning.  Figure
+artifacts are addressed by article-node and content hashes, which enables
+structural fallback, bounded image calls, and reuse across versions.  Its
+online path adds scope and material-impact
+gates, updates SQLite, Delta FAISS, and \researchtree{} independently of prose,
+and routes only to unique or reviewed existing article leaves.  This separation
+prevents support from becoming broad invalidation and allows the system to
+abstain without growing the article.  In the controlled three-repeat replay,
+Full \method{} changes 1/25 leaves, while Single Shared Tree,
+ResearchTree-only, and Flat Evidence + ArticleTree each change 25/25; all
+eight topology and mechanism variants pass the deterministic Hard Audit.  This
+supports the bounded-invalidation role of the separate article state, but does
+not substitute for content-quality or claim-level comparison.  The two
+topic-level offline comparisons place Full \method{} above the two matched
+baselines under their respective judge protocols.  The matched online
+comparison confirms large gains in topic stability, structural preservation,
+resource use, and reference provenance over full regeneration on one arrival
+batch, with both outputs passing the reported citation and claim audits.
+However, the gate labels were manually checked and adopted from an earlier AI
+suggestion set, so they support policy evaluation but not an independent
+human-vs-AI accuracy test; sampled figures and broader factual correctness
+also remain unverified.
+We therefore treat the confirmed mainline as a reproducible method and the
+current online writer output as a reviewable draft, not as evidence of
+state-of-the-art or unattended publication quality.

@@ -1,0 +1,50 @@
+\section{Evaluation Completeness and Remaining Runs}
+\label{sec:missing}
+
+The tables in Section~\ref{sec:results} deliberately expose incomplete cells.
+The following runs and annotations are required before the corresponding rows
+can be presented as final results.
+
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Offline main comparison.}  Repeat Flat-RAG, MESS Graph, and Full
+      \method{} on the two remaining E02 topics with the same frozen inputs,
+      three independent generations, three judge requests per survey, full
+      request traces, and a matched claim sample.  Report topic-level as well
+      as pooled results rather than treating the current ViT run as formal
+      three-topic evidence.
+\item \textbf{Offline mechanism ablation.}  The locked-topic topology and
+      mechanism suite now contains three repeats of Full, Single Shared Tree,
+      ResearchTree-only, ArticleTree-only, Flat Evidence + ArticleTree, No Path
+      Routing, No Limitation--Response, and No Secondary Relations.  Repeat the
+      suite on the second A-group topic and add matched text-quality and claim
+      evaluation for every row.  Redesign Collapsed Evidence Roles so that Full
+      explicitly consumes role-specific labels, instructions, or contexts and
+      the ablation removes only that signal; the current label-only design is
+      request-identical and cannot yield a valid effect estimate.
+\item \textbf{Online main comparison.}  Run Full Regeneration and Guarded Local
+      on the same frozen arrival snapshots.  Trace logical API calls, input and
+      output tokens, wall time, changed-leaf ratio, unchanged hashes, citations,
+      claim entailment, and figure reuse for both rows.  The locked offline
+      survey is not a substitute for the missing Full Regeneration run.
+\item \textbf{Online decision quality.}  Complete and validate the received
+      18-row annotation template: it currently has zero completed human
+      labels, rationales, or reviewer-provenance fields across six
+      topic--snapshot cases.  Annotate paper-level scope and material impact,
+      the correct action, all acceptable parent nodes, and affected leaves;
+      retain the AI file strictly as a review aid.  Run and retain paper-level
+      outputs for No Gate, Scope Only, and Scope + Material on the same frozen
+      arrivals.  Only then compute policy-level precision, recall, and F1;
+      route/parent accuracy; spurious growth; missed novelty; and
+      affected-leaf precision/recall.  Include sufficient
+      \texttt{CREATE\_CHILD} and \texttt{ABSTAIN} cases rather than reporting a
+      single review-assisted route.
+\item \textbf{Claim, coverage, and visual evaluation.}  Evaluate changed and
+      sampled offline claims against paper-specific evidence packets.  Add a
+      structured dataset/metric coverage table, and evaluate generated figures
+      with a vision-capable factual judge and human readers.  Keep visual scores
+      separate from the text-only DeepSurvey score.
+\item \textbf{Reliability and reporting.}  Add a second judge or human pairwise
+      evaluation, report model/request identifiers and costs, and test whether
+      conclusions persist across topics and writer models.  No statistical
+      significance claim should precede these runs.
+\end{enumerate}

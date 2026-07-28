@@ -11,12 +11,10 @@ generation budgets:
 &+ \lambda_c\underbrace{\operatorname{Cov}(A,\mathcal{P})}_{\text{coverage}} \notag\\
 &- \lambda_r\underbrace{\operatorname{Red}(A)}_{\text{repetition}},\tag{1}
 \end{align}
-\[
-|R|\leq B_R,\qquad
-|E_s^{\mathrm{gen}}|\leq B_G,\qquad
-\sum_{s\in S}\operatorname{tokens}(E_s^{\mathrm{gen}})\leq B_C.
-\tag{2}
-\]
+\begin{align}
+|R|&\leq B_R, & |E_s^{\mathrm{gen}}|&\leq B_G,\notag\\
+\sum_{s\in S}\operatorname{tokens}(E_s^{\mathrm{gen}})&\leq B_C.\tag{2}
+\end{align}
 The terms in Eq.~(1) are evaluation objectives rather than hidden training
 losses.  The implementation realizes them through semantic retrieval, a
 limitation prompt, relation filtering, path selection, and a fixed writer
@@ -72,4 +70,3 @@ $U_t\subseteq I_t$ be those that pass the material-impact gate as
 Consequently, $|\mathcal{T}_t|\leq|U_t|\leq|I_t|\leq|\Delta\Papers_t|$, even
 when a paper is listed as supporting evidence in many subsections.  There is
 no automatic new-subsection term in the conservative online objective.
-

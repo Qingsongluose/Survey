@@ -1,0 +1,40 @@
+\section{Related Work}
+
+\paragraph{Automatic survey generation.}
+Automatic survey generation has progressed from single-pass summarization to
+pipelines that retrieve evidence, plan an outline, draft subsections, and
+revise the resulting article \cite{autosurvey,autosurveyijcai}.  Large-scale
+benchmarks show that coverage and citation quality remain difficult even when
+the generated prose is fluent \cite{scireviewgen,surveygen}.  These results
+motivate a structural interface between retrieval and writing.  A flat
+top-$k$ list is simple but does not expose research evolution, whereas a
+graph-based retriever can retain multiple relations at the cost of repeated
+contexts.  Our method keeps the writing interface independent of either
+choice and evaluates both flat and graph baselines.
+
+\paragraph{Structured retrieval.}
+Hierarchical retrieval has been used to organize long documents and to expose
+coarse-to-fine evidence paths \cite{raptor}.  Reading-path generation
+for literature reviews also shows that an explicit path can improve coverage
+of prerequisites and research transitions \cite{readingpath}.  The setting
+here is different: the nodes are papers, the edge text describes a
+limitation-to-solution response, and the structure must satisfy publication
+order and a finite online update budget.  We therefore use a primary tree for
+traversal and a bounded secondary layer for relations that should not become
+additional parents.
+
+\paragraph{Evidence selection and online maintenance.}
+Retrieval-augmented generation systems combine dense retrieval with a
+language model \cite{rag,dpr}; later work interleaves retrieval and reasoning
+or lets the model critique the retrieved evidence
+\cite{iricot,react,selfrag,recomp}.  These approaches improve evidence use
+within one generation, but they do not define a persistent article
+representation.  Incremental vector indexes and canonical document
+identifiers provide the engineering substrate for continuous updates
+\cite{faiss,arxiv}.  We combine these ideas with a persistent article
+structure: initial planning creates the subsection tree, while online evidence
+can update only an existing, uniquely matched or reviewed leaf.  Ambiguous
+arrivals abstain, and unchanged subsection IDs and content hashes remain
+stable.  The evidence-role interface separates writing context from update
+ownership.
+

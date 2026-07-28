@@ -1,0 +1,34 @@
+\section{Limitations}
+
+The reported offline comparison and ablations cover only one ViT topic.  Three
+independent generations expose variability but do not replace multi-topic
+evidence, human evaluation, or significance testing.  The new eight-variant
+replay cleanly distinguishes bounded 1/25-leaf updates from 25/25-leaf global
+invalidation, but it evaluates update scope, resource traces, and deterministic
+audits rather than content quality for every variant.  It therefore does not
+establish that the more localized variants write better surveys.  Only the
+earlier limitation--response quality ablation has a direction consistent
+across all three paired repeats; the secondary-relation and ArticleTree quality
+differences are mixed.  The proposed label-only evidence-role ablation is a
+prompt-level no-op and must be redesigned before it can support a causal claim
+about the role interface.
+
+Article quality remains limited even where the aggregate score is high.  Full
+uses only 8--9 final references for a broad ViT topic, subsections exceed their
+target length, and dataset/metric coverage remains the weakest score.  A strict
+reference whitelist verifies which papers may be cited, but it does not prove
+that every sentence is entailed.  Manual review finds unsupported numerical
+details and conflicting method descriptions.  Likewise, image assets are
+present and readable, but sampled figures contain unverified visual facts; no
+formal vision-based factual score is reported.
+
+The online evidence is a one-snapshot workflow diagnostic, not a matched Full
+Regeneration comparison.  Its request counts, tokens, and wall time were not
+traced.  The received 18-row annotation template has zero completed human
+labels or reviewer-provenance fields, so decision P/R/F1 cannot be computed;
+no \texttt{CREATE\_CHILD} case was exercised.  Most importantly, the local
+writer failed a paper-specific claim/evidence boundary.  Automatic publication
+is therefore unsafe even when structure, reference provenance, unchanged
+hashes, and the aggregate text score pass.  The current implementation also
+uses arXiv and a one-shot scheduled updater rather than a distributed
+long-running service.

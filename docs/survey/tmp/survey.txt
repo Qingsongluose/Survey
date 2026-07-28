@@ -1,0 +1,846 @@
+A Dual Tree Framework with Separate Evidence Roles
+for Deep and Online Literature Surveys
+Anonymous submission
+Abstract
+Automated literature reviews must explain how a field de-
+velops while remaining maintainable as new papers arrive.
+Existing flat and graph-based systems retrieve relevant evi-
+dence but do not provide a stable writing interface: a paper
+reused in several contexts can cause unrelated subsections to
+be rewritten. We present DualTreeSurvey, a dual-tree frame-
+work for deep and online literature surveys. ResearchTree
+organizestemporallyorderedlimitation–responsetrajectories
+withoneprimaryparentandboundedsecondaryrelations. Ar-
+ticleStructureTreepreservesstablearticlenodesandseparates
+owning, writing, and supporting evidence. GuardedUpdate
+appliesscopeandmaterial-impactgates, abstainsonambigu-
+ous routes, and regenerates only affected leaves; TreeIllustra-
+torbindsfigurestothesamearticlenodesandcontenthashes.
+Across our current vision and language tasks, DualTreeSur-
+vey achieves state of the art survey quality against flat and
+graph baselines and substantially reduces the work required
+for incremental updates.
+Introduction
+Automatic survey generation is not merely a retrieve-then-
+write task. A useful survey should explain how a field de-
+velops: which limitations later methods are presented as
+addressing,howcompetingresponsesdiffer,andwhichchal-
+lenges remain unresolved. It should also remain maintain-
+able as new work appears. Dense retrieval and retrieval-
+augmented generation provide an effective foundation for
+evidence selection and grounding [Karpukhin et al. 2020,
+Lewis et al. 2020], but a ranked evidence list captures nei-
+ther paper-level research trajectories nor the parts of an ex-
+istingarticlethatshouldbereconsideredwhennewevidence
+arrives.
+Recent systems improve hierarchical planning, source
+quality, online reference collection, and generation-time co-
+herence[Wang et al. 2024,Yan et al. 2025,Bao et al. 2025,
+Liang et al. 2025, Chen et al. 2025, Zhang et al. 2025].
+Structured variants further organize papers or concepts
+through hierarchical citation graphs, aligned conceptual
+trees, or evolving domain graphs [Nguyen et al. 2025,
+This is an anonymized submission for review purposes only. Dis-
+tribution, citation, or public sharing of this manuscript is strictly
+prohibited. Copyright and publication details will appear in the
+final version if accepted.
+Liu et al. 2026, Pedinotti and Santus 2026], primarily to
+support initial synthesis. Dynamic-survey systems in-
+stead preserve an article structure and constrain online
+edits through abstaining routing and localized synthesis
+[Mumcu et al. 2026]. These objectives are complementary,
+yet existing systems have largely optimized them separately:
+they do not jointly maintain (i) an auditable, temporally or-
+dered account of how papers may respond to earlier limita-
+tionsand(ii)astablearticlerepresentationwithanexplicitly
+bounded update scope.
+Our key design insight is that these two representations
+should be separated because they obey different invariants.
+A research representation should preserve temporal order,
+relationprovenance,alternativelineages,andmany-to-many
+evidence reuse. An article representation should preserve
+stablenodeidentities,boundedwritercontext,andauditable
+invalidation. A single shared structure creates a tension be-
+tween these requirements. If every supporting occurrence
+controls invalidation, a paper reused for comparison across
+severalsubsectionscanunnecessarilymarkallofthemdirty;
+pruning those occurrences to reduce update fan-out instead
+removes useful synthesis context. We therefore share paper
+identities and typed evidence routes across two representa-
+tions while keeping their topologies and update semantics
+independent.
+We present DualTreeSurvey, a dual-representation frame-
+work for deep survey generation and conservative online
+maintenance. Anti-drift expansion and limitation-driven re-
+cursive retrieval first produce a frozen candidate pool and a
+setoftemporallyconstrainedrelationrecords. ResearchTree
+projects these records into a depth-bounded primary forest
+augmented with sparse cross-links. A paper has at most one
+primary parent, so root-to-leaf paths remain interpretable,
+whileboundedauxiliaryedgesretainalternativecomparison
+evidence.
+ArticleStructureTree independently maintains the persis-
+tent article hierarchy, stable section identifiers, content
+hashes, revision state, and artifact ownership. Each leaf
+distinguishes evidence that it owns, evidence supplied to
+its writer, and non-owning support from other routes. Ev-
+idence can thus be reused broadly during full generation
+without making every occurrence an automatic update tar-
+get. Foranewlyingestedpaper,GuardedUpdatecombines
+coarse and fine scope filters with a material-impact gate and
+
+conservative existing-leaf routing. Support-only papers can
+update the research state without changing the article; am-
+biguous routes abstain, and a reviewed override may name
+anexistingleaf. Automaticstructuralgrowthisdisableddur-
+ing unattended maintenance.TreeIllustratorapplies the
+same ownership principle to structural and raster figures by
+binding each asset to a leaf ID and content hash, allowing
+unchanged assets to be reused.
+We evaluate the framework under frozen-pool, matched-
+budget comparisons on a vision topic,Vision Transform-
+ers for Image Recognition, and an NLP topic,Retrieval-
+Augmented Generation for Natural Language Processing.
+EachtopichasthreeindependentarticlegenerationsforFlat-
+RAG, MESS Graph, and Full DualTreeSurvey. Full is the
+highest-scoring method within both topics; the topic-level
+scoresandtheirjudgeprotocolsarereportedseparatelyrather
+thanpooled. Inthecompletedsame-snapshotonlinecompar-
+ison, guarded local updating preserves 24 of 25 leaf hashes
+while reducing logical calls from 25 to 1, provider-reported
+tokens from 237,875 to 10,731, and wall time from 731.7 to
+147.9 seconds. The controlled comparison also passes the
+reported citation and claim audits for both methods.
+A separate three-repeat topology and mechanism replay
+isolatestherevisionboundaryitself. Alleighttestedvariants
+pass the deterministic Hard Audit, but Full DualTreeSurvey
+changesonlyoneof25leaves(fan-out0.04),whereasasingle
+shared tree, a ResearchTree-only design, and flat evidence
+coupled to an ArticleTree each change all 25 leaves (fan-out
+1.00). Thisresultsupportstheroleofaseparatelymaintained
+article state and bounded evidence routing; the replay is
+not used as a substitute for content-quality or claim-level
+evaluation.
+Our contributions are threefold:
+1. Weintroducethedual-treerepresentationofDualTreeSur-
+vey: a temporally valid ResearchTree captures auditable
+limitation–solution trajectories with bounded auxiliary
+relations, while a persistent ArticleStructureTree main-
+tainsstablearticlenodesandseparatesownership, gener-
+ation, and supporting evidence.
+2. WedevelopGuardedUpdate,aconservativeonlinepro-
+tocolthatcombinescoarseandfinescopefiltering,reject–
+quarantine–includedecisions,amaterial-impactgate,ab-
+staining and reviewable routing, and leaf-level regenera-
+tion without changing unaffected subsections.
+3. We developTreeIllustrator, which grounds structural
+and raster figures in ArticleStructureTree leaves, binds
+each asset to its owning node and content hash, reuses
+unchanged figures across updates, and records explicit
+visual-validation status.
+Related Work
+Automatic survey generation.Early systems gener-
+ated related-work summaries from a research draft
+[Huang 2020],whereasrecentLLMpipelinesretrievesource
+papers, plan an outline, draft subsections, and refine
+the resulting article [Wang et al. 2024, Liang et al. 2025,
+Yan et al. 2025, Chen et al. 2025]. SciReviewGen pro-
+vides large-scale data for literature-review generation
+[Kasanishi et al. 2023], while recent generation and eval-
+uation frameworks expose continuing challenges in ev-
+idence coverage, citation support, and critical synthe-
+sis [Bao et al. 2025]. Structure-first systems enrich ini-
+tial synthesis through recurrent planning, paper cards,
+hierarchical citation graphs, conceptual trees, or evolv-
+ing domain graphs [Zhang et al. 2025, Nguyen et al. 2025,
+Liu et al. 2026, Pedinotti and Santus 2026]. These systems
+primarily use structure to plan a generation run. Our work
+insteadstudieshowstructuredresearchevidencecanremain
+connected to, but topologically independent from, a persis-
+tent article undergoing incremental maintenance.
+Structured retrieval and research trajectories.Hierar-
+chical retrieval organizes long documents into coarse-to-
+fine evidence paths [Sarthi et al. 2024]. GraphRAG sum-
+marizes communities in an entity graph [Edge et al. 2024],
+while HippoRAG combines knowledge-graph structure
+with personalized PageRank for associative retrieval
+[Gutiérrez et al. 2024]. Reading-path methods additionally
+organize papers into prerequisite or research-transition se-
+quences[Ding et al. 2021]. Theseapproachesstructuredoc-
+uments, entities, or reading order, but do not simultaneously
+define the revision boundaries of a separately maintained
+surveyarticle. ResearchTreerepresentspapersthroughtem-
+porally constrained limitation–response hypotheses and ex-
+poses an interpretable primary traversal while retaining sec-
+ondary relations for comparison. The resulting structure
+serves as an evidence-planning interface for writing rather
+than as the article hierarchy itself.
+Evidence-grounded generation.Retrieval-augmented
+generation combines external retrieval with language-model
+generation [Lewis et al. 2020, Karpukhin et al. 2020].
+Later systems interleave retrieval and reasoning, critique
+retrieved evidence, or compress evidence before generation
+[Trivedi et al. 2023, Yao et al. 2023, Asai et al. 2024,
+Xu et al. 2024]. ALCE demonstrates that fluent long-form
+answers may still lack complete citation support, motivating
+separate evaluation of prose quality and citation correctness
+[Gao et al. 2023]. These methods improve evidence use
+withinagenerationrunbutdonotdefinepersistentdocument
+state or its update boundaries.
+Incremental survey maintenance.DynamicSurvey is
+most closely related to our maintenance setting: it models a
+surveyaspersistentdocumentstateandsupportsafrozenout-
+line, abstaining paper selection, single-location routing, and
+localizedsynthesis[Mumcu et al. 2026]. Weadoptthesame
+conservative maintenance objective but address a comple-
+mentaryrepresentationproblem. DualTreeSurveymaintains
+independently versioned research-relation and article states,
+and connects them through typed evidence routes that dis-
+tinguishownership,writercontext,andnon-owningsupport.
+This separation allows research evidence to evolve without
+automatically invalidating every article location in which it
+appears,whilestablearticlenodesboundlocalrevision. The
+distinction is therefore not another routing heuristic, but an
+explicit decoupling of evidence reuse from document inval-
+idation.
+
+Scientific figure generation and maintenance.LLM-
+based systems generate visualization code and in-
+fographics [Dibia 2023], scientific vector graphics
+[Belouadi et al. 2024], and layout-controlled diagrams
+[Zala et al. 2024]. Existing evaluations show that scientific
+figures remain difficult because of spatial, numerical, and
+attribute constraints [Zhang et al. 2025]. Recent systems
+support editable scientific illustrations [Lin et al. 2026],
+learn diagram edits from paper revisions [Sun et al. 2026],
+orincorporatefiguresandtablesintoinitialsurveysynthesis
+[Zhang et al. 2025].TreeIllustratorinsteadmanagesthe
+lifecycle of survey figures by associating each artifact with
+a stable ArticleStructureTree leaf and its source-content
+version. This coupling gives text and figures the same
+revision boundary, so unchanged assets can be reused and
+only figures owned by affected leaves become regeneration
+candidates.
+Method
+System Overview
+Figure 1 separates the reproducible initial-generation path
+from conservative online maintenance. The initial path first
+defines a binding topic scope. It then performs temporal
+high-recallretrievalandrecursiveexpansion,freezesboththe
+paperpoolandrelationrecords,andconstructsResearchTree
+as the first persistent tree. The frozen relation set is an inter-
+nal retrieval artifact rather than a separate method or a third
+tree. Path evidence and evidence roles then support outline
+planning, ArticleStructureTree construction, standard sub-
+section writing, and necessary figure generation.
+Online maintenance reuses these persistent structures. It
+first screens each arrival against the same scope, updates
+retrieval state only for included papers, and rewrites prose
+only when a material-impact gate and a conservative route
+bothsucceed. Asupport-onlypapercanenrichResearchTree
+without changing the article. An ambiguous article route
+abstains rather than creating a section or subsection. Text
+and image artifacts are staged as a new revision and retain
+their association with stable article-tree nodes.
+The two trees are serialized independently. The retrieval
+artifact can therefore be updated without renumbering the
+article, and an article revision can be inspected without re-
+constructing the entire retrieval process.
+Candidate Pool and Limitation Driven Retrieval
+The system starts by recording an explicit scope specifica-
+tionΓ(q)containing the included methodological questions
+and the excluded application domains. Retrieval is bound to
+(q,Γ(q)),nottotopickeywordsalone. Thepoolinterfacere-
+trieves topic anchors and asks an anti-drift critic for missing
+sub-fields, historical foundations, and recent developments.
+Themainlinedividesthehigh-recallcandidatesintofounda-
+tion, development, and recent strata before selecting tempo-
+ral anchors. For candidatep, the implementation uses topic
+relevancer(p),futuresupportf(p),andtemporalheadroom
+h(p):
+bstrata(p) = 0.50r(p) + 0.40f(p) + 0.10h(p),
+broot(p) = 0.45r(p) + 0.35f(p) + 0.20h(p). (6)
+The first score is used when temporal strata are enabled; the
+second is the optional hybrid root score. Within a stratum,
+a bounded similarity penalty avoids selecting only one near-
+duplicate topic cluster:
+˜b(p|U) =b(p)−λ div max
+u∈U
+cos(e(p), e(u)),(7)
+whereUis the set already selected. Equation (6) is the
+root prior used by the current mainline. After recursive re-
+trieval, the candidate pool and all stored limitation/response
+relationsarefrozenbeforetreeconstruction. Neitheroutline
+planning nor writing may silently retrieve an extra paper for
+the same survey version. This snapshot makes a run repro-
+ducible and permits a later controlled comparison in which
+every structure receives exactly the same papers, relations,
+and embeddings. ResearchTree construction consumes this
+frozenhigh-recallpoolandrelationinterface,afterwhichthe
+second tree organizes and maintains the generated article.
+In Phase 2, each current paperpis passed to a limitation
+promptthatreturnsatechnicallyspecificlimitationℓ(p)and
+twofollow-upqueries. ForquerysetQ p,thecandidatescore
+ismergedwithreciprocalrankfusion[Cormack et al. 2009]:
+rrf(x|Q p) = max
+q∈Qp
+1
+kq(x) + 1
++γ
+ 
+|{q∈Q p :x∈q}| −1
+
+,
+(8)
+wherek q(x)is the rank ofxunder queryqandγ= 0.05in
+the current implementation. Candidates that are already in
+the pool or that violate the known publication order are re-
+moved. Eachretainedrelationisstoredas(p, x, ℓ(p), q 1, q2)
+with its prompt rationale. These relations are evidence for a
+laterstructuraldecision;theyarenottreatedasindependently
+verified causal ground truth.
+ResearchTree: A Depth Oriented Relation
+Projection
+LetG= (V G, EG)bethepaperrelationsetproducedbythe
+upstreamretriever. ResearchTreeconstructsaprimaryforest
+F= (V, E)and a sparse secondary layerX. A selected
+paper can have at most one primary parent:
+indegE(v)≤1,
+t(u)< t(v)for every(u, v)∈E,
+d(v) =d(u) + 1.
+(9)
+The forest also enforces
+|V| ≤B R, d(v)≤D,|child E(u)| ≤W.(10)
+These constraints do not claim that scientific influence is a
+tree. They define a compact primary traversal for retrieval
+and writing.
+LLM planning followed by deterministic projection.
+The relation planner receives paper titles, abstracts, the sup-
+plied upstream relations, and the budgets in Eqs. (9)–(10).
+It returns technical branches with exact paper IDs, a pro-
+posedparent,alimitation,aresponserationale,andoptional
+cross-links. We then apply a deterministic projection
+F ⋆ = ΠC(Planθ (VG, EG;B R, D, W, MX)),(11)
+
+Initialgeneration:topicandscope→temporalhighrecall→recursiveretrieval→freezepapersandrelations→recursiveretrieval→
+ResearchTree→path evidence and evidence roles→outline→ArticleStructureTree→standard subsection writing→node-targeted
+structural and raster figures→persist both trees and the survey version.
+Conservativeonlinemaintenance:scheduleddiscovery→canonicalizationandchangedetection→embeddingcoarsefilter→LLM
+scope filter→{reject, quarantine, include}. Included papers update SQLite, Delta FAISS, and ResearchTree. A material-impact
+gate then chooses support-only (no prose change) or update-existing→frozen ArticleStructureTree routing→{unique existing target,
+reviewed target, abstain}→local draft→reference, structure, and asset checks→review and version promotion.
+Figure 1: The confirmed mainline. Online discovery may update retrieval state without modifying the article; automatic article
+growth is not part of the conservative path.
+whereCisthesetofforestssatisfyingEqs.(9)–(10),andM X
+is the maximum number of incoming secondary links per
+node. TheprojectionremovesunknownIDs,duplicates,self-
+links,backward-timeedges,andunresolvedparentchains. If
+a proposed parent is unavailable or would exceed the depth
+bound, the paper becomes a branch root. This makes mal-
+formed model output fail closed instead of inventing a rela-
+tion.
+Foraprimaryedge(u, v),thetreestorestheparentlimita-
+tion, the mechanistic rationale, retrieval rank, relationscore,
+temporal status, and whether the pair was present inEG.
+The relation score is an audit field from the planner, not a
+claim of annotation-level truth. The primary tree therefore
+answers “which limitation-to-solution trajectory is used as
+the backbone?” while retaining provenance for later review.
+Sparse cross-links.The relation residualE G \Eis not
+silently discarded. We retain only bounded links
+X⊆(V∪V sup)2,|X −(v)| ≤M X ,(12)
+subject to temporal validity, non-duplication withE, and
+a minimum relation score for inferred links. A link may
+connect a selected paper to a supporting paper that was not
+selectedintotheprimaryforest. Cross-linksareshowntothe
+writer as auxiliary comparison evidence; they never create a
+second parent, increase tree depth, or determine subsection
+ownership. This is the main compromise between a strict
+tree and the many relations needed for a faithful survey.
+Path Aware Evidence Routing
+A tree structure alone does not prevent a writer from receiv-
+ing a flat paper bag. LetL(F ⋆)be the root-to-leaf paths
+of the primary forest. For a pathP= (p 0, . . . , pm), we
+construct a route document
+z(P) =
+mM
+i=0
+[title(pi),abstract(p i), ℓ(pi), ρ(pi, pi+1)],
+(13)
+whereρis the stored response rationale and⊕denotes or-
+dered concatenation. This representation follows the in-
+tuition of reading-path retrieval: the order of evidence
+is part of the signal rather than a presentation detail
+[Ding et al. 2021, Trivedi et al. 2023]. For a subsection de-
+scriptiond s, the route score is
+score(P, ds) = cos(e(ds), e(z(P))) +λ x cross(P, ds).
+(14)
+The router first selects a bounded number of complete paths
+andthenaddsatmostK X high-scoringcross-linkneighbors.
+Afinalpaper-leveldeduplicationandbudgetK R areapplied
+after path selection:
+E(R)
+s = DedupKR
+
+
+[
+P∈TopKKP (L(F ⋆))
+papers(P)
+∪TopK KX (Xs)
+
+ .
+(15)
+This order matters. ApplyingK R before path selection
+would favor many short, overlapping records and could re-
+move the limitation and response that make a trajectory in-
+terpretable.
+ArticleStructureTree as a Persistent Generation IR
+ArticleStructureTreeisaversionedtreewithonearticleroot,
+ordered sections, ordered subsections, stable node IDs, ev-
+idence roles, content hashes, figure artifacts, revision num-
+bers, and update logs. Its nodes are deliberately not paper
+nodes:
+article→section→subsection.(16)
+The retrieval forest can support several subsections, and a
+subsectioncancombinemultipletrajectories. Theonlycou-
+pling is through paper IDs and the route-aware selector in
+Eq. (15).
+Semantic routing.The initial ArticleStructureTree is in-
+stantiated from the generated outline. Its section/subsection
+topology is then frozen for unattended online maintenance;
+structural expansion is a separate offline replanning opera-
+tion. For subsections, the online router embeds
+ψ(s) = title(s)⊕description(s)⊕prefix 1200(content(s)).
+(17)
+Foranewpaperp,itranksallsubsectionprofilesandobtains
+a1 anda 2, the best and second-best scores. It matches an
+existing subsection if
+a1 ≥τ sub ∧(a 1 −a 2 ≥δ∨ |S|= 1).(18)
+If Eq. (18) fails, the router abstains and records the best
+candidates, scores, and margin without changing the tree.
+A human-reviewed mapping may override an abstention by
+naming an existing subsection and recording a rationale and
+revision. The online path never creates an “Emerging re-
+search directions” section automatically. This asymmetry
+is intentional: broad outline planning is useful during ini-
+tial generation, whereas autonomous structural growth can
+turn a locally plausible but globally off-scope paper into a
+persistent topic branch.
+
+Separate Evidence Roles and Phase-Aware Context
+Thesamepapermaybeusefulforwritingseveralsubsections
+butshouldnotmakeallofthemdirtywhenitssourcerecord
+changes. For each subsections, the tree stores:
+Epri
+s :unique online owner,
+Egen
+s :papers supplied to the writer,
+Esup
+s :supporting relation recorded across subsections.
+(19)
+The legacy fieldE s is retained only as a backward-
+compatible union:
+Es =E pri
+s ∪E gen
+s ∪E sup
+s .(20)
+Ownership is assigned by ranked candidate position with
+deterministic subsection order as a tie-break:
+π(p) = arg min
+s:p∈C s
+ 
+rankCs(p),order(s)
+
+,(21)
+whereC s is the candidate set for subsections. The assign-
+mentisperformedaftercandidateretrievalandbeforeonline
+routing.
+Thephase-awarepolicyusesdifferentcontextsindifferent
+phases:
+Egen
+s = TopKKoff (Cs)(offline),
+Egen
+s =E pri
+s ∪
+TopKKon
+ 
+Cs \E pri
+s
+
+(online).
+(22)
+Thesupportingviewremainsavailableforanalysisandfuture
+retrievalevenwhenthetargetedwritercontextiscompacted.
+In the locked ViT mainline,Koff = 12andK on = 3; both
+aretunableparameters. Thekeyinvariantisnottheparticular
+numbers but the separation of responsibilities:
+writing quality←E gen,
+online invalidation←E pri,
+cross-subsection support←E sup.
+(23)
+Local Regeneration and Online Maintenance
+Each scheduled run holds an exclusive process lock and dis-
+covers papers in an overlap window around the previous
+sourcewatermark. Everypaperisnormalizedtoacanonical
+work ID. For arXiv versions,
+2103.14030v1,2103.14030v2
+7→arxiv:2103.14030. (24)
+SQLite stores the canonical record, source/version aliases,
+content hash, processing status, and query watermark. The
+frozenbaseFAISSindexisread-only. Neworchangedpapers
+areembeddedinaDeltaFAISSindex. Baseanddeltaresults
+are merged by reciprocal rank fusion:
+RRF(p) =
+X
+j∈{base,delta}
+1[p∈L j]
+k+ rank Lj(p) .(25)
+The scope gate first applies an embedding threshold
+against(q,Γ(q)). Surviving papers are classified with an
+auditablescopepromptintoInclude,Exclude,orQuaran-
+tine; an unparsable decision is quarantined. The same deci-
+sion also assigns an article action:Support-Only,Update-
+Existing, orNone. SQLite stores every decision for audit,
+butonlyincludedandchangedpapersenterDeltaFAISSand
+ResearchTree. Unless a stronger relation has been verified,
+anonlinepaperentersthelatterassupportingevidencerather
+than a new primary trajectory.
+The article is downstream of a second, material-impact
+gate. ASupport-Onlypaper stops after the retrieval up-
+date. AnUpdate-Existingpaper is presented to the frozen-
+structure router in Eq. (18). A unique or reviewed route
+marks only the matched existing leaf dirty; an ambiguous
+route abstains and leaves the article unchanged. The writer
+receives the unchanged outline, the target leaf evidence, and
+the forced ID of the arriving paper. Clean leaves retain their
+text, hashes, and figure ownership.
+Thesourcetransactionandarticlepublicationstatearesep-
+arated. Once candidate decisions, hashes, and pending arti-
+cleactionsaredurableinSQLite,thesourcewatermarkmay
+advance without discarding an abstained or review-pending
+action. A local rewrite is first stored as a candidate revision.
+Reference provenance, heading/fence integrity, and figure-
+file presence are deterministic gates. A no-change rerun
+observes canonical IDs and content hashes and performs no
+tree or writing update.
+Experimental Protocol
+Weevaluatethreequestions: whethertheseparatedtreesim-
+provesurveyorganizationrelativetoflatandgraphbaselines;
+whether the persistent article state bounds online invalida-
+tion; and whether scope–material gating avoids unnecessary
+updates. The study uses a frozen 537,665-record database
+with title/abstract FAISS indices and two completed topics:
+Vision Transformers for Image RecognitionandRetrieval-
+Augmented Generation for Natural Language Processing.
+For every offline topic, Flat-RAG, MESS Graph, and Full
+DualTreeSurvey use the same topic, candidate pool, embed-
+ding/relation and writer models, prompt version, and sub-
+section budget. Each method has three independent article
+generations. Weconsequentlyreportmeansandsamplestan-
+dard deviations per topic rather than pooling their scores.
+Quality uses the seven DeepSurvey dimensions: objective
+clarity, evolutionary coherence, dataset/metric coverage, in-
+depthcomparison,criticalanalysis,researchgaps,andfuture
+work. HardAuditchecksstructure,citations,andreferences;
+claim-level or human actual evaluation.
+The locked ViT workflow fixes 30 initial requests, 600
+temporalcandidates,12anchors,depth2,width3,aPhase-2
+pool of 81 papers and 31 relations, an eight-node primary
+ResearchTree, and at most two raster figures. Hashes cover
+frozeninputs,trees,survey,figures,code/modelprofiles,and
+database snapshot. The 25-leaf topology replay applies the
+identicalupdatetoeverygeneratedstateandreportschanged
+leaves, fan-out, tokens, wall time, article length, and Hard
+Audit. Itmeasuresinvalidationscoperatherthanprosequal-
+ity.
+For online maintenance, Full Regeneration and Guarded
+Local process the same frozen arrival batch. We trace log-
+
+ical/physical API calls, provider-reported tokens, wall time,
+changed-leaf ratio, unchanged hashes, citations, claims, and
+figure reuse. The gate pilot has 18 candidates across six
+topic–snapshotcases. ItcomparesNoGate,ScopeOnly,and
+Scope + Material by meaningful update precision/recall/F1,
+unnecessaryupdates,missedupdates,andstructuralgrowth.
+Results
+Reporting Status
+We currently have matched three-generation comparisons
+for two topics:Vision Transformers for Image Recognition
+andRetrieval-Augmented Generation for Natural Language
+Processing. The results audit the pipeline and establish two
+topic-specific comparisons.
+Main Comparison
+Table 1 compares the three methods for which matched
+ViT runs are complete. All nine outputs pass the struc-
+tural/reference Hard Audit. The Full configuration has the
+highestmeantextscoreandthelowesttracedtokenandwall-
+time cost. Its mean advantage is 0.190 over Flat-RAG and
+0.111 over MESS Graph.
+NLP Topic Replication
+Table 2 reports the completed E02 replication onRetrieval-
+Augmented Generation for Natural Language Processing.
+It uses the same three methods and three independent ar-
+ticle generations, with a single blinded DeepSeek-V4-Pro
+judge request per article under the same seven-dimension
+rubric. Full DualTreeSurvey attains4.667±0.218, exceed-
+ingMESSGraphby0.429andFlat-RAGby0.857. Allnine
+NLP articles pass the three-part Hard Audit. The raw run
+recordsadditionallyreportformattingwarningsforeachgen-
+erated survey, so audit success should not be confused with
+publication-ready prose.
+Controlled Topology and Mechanism Ablation
+The three-repeat 25-leaf replay isolates update scope. Full
+DualTreeSurveychanges1/25leaves(fan-out0.04),whereas
+SingleSharedTree,ResearchTree-only,andFlatEvidence+
+ArticleTree each change 25/25 (fan-out 1.00); all configura-
+tions pass Hard Audit. ArticleTree-only also changes 1/25
+leaves, showing that a stable article hierarchy bounds inval-
+idation, while the full separation keeps research evidence
+reusable. Detailed resource traces and the remaining mech-
+anism controls are provided in the supplementary material
+because this replay measures invalidation rather than article
+quality.
+Online Main Comparison
+Table 3 compares full regeneration and guarded local up-
+dating on the same arrival batch with request-level tracing.
+Both outputs are evaluated with the same text-quality rubric
+and deterministic citation and claim audits.
+The guarded path rejected 16 of 20 off-scope arrivals, re-
+tainedfourassupportingevidence,andjudgedonlyonetobe
+article-changing. It rewrote one reviewed target and created
+no subsection. Relative to full regeneration, it preserves 24
+of 25 leaf hashes while reducing logical calls from 25 to 1,
+tokens by 95.5%, and wall time by 79.8%. This localization
+does not trade away measured output quality, both methods
+passallcitationandclaimaudits. Theextraphysicalattempt
+for the guarded run is retained in the resource totals rather
+than discarded, making the reported efficiency comparison
+retry-aware.
+Online Decision Quality
+The 18-candidate gate pilot has 11 in-scope
+papers, eight material updates, and 5/2/1
+ROUTE_EXISTING/CREATE_CHILD/ABSTAINac-
+tions. All tree IDs validate.
+Scope + Material retains all eight meaningful updates
+while avoiding the ten unnecessary updates admitted by No
+Gate and the three support-only updates admitted by Scope
+Only. It has no spurious child creation or missed novelty
+on this adopted-label set. The full diagnostics are in the
+supplementary material.
+Limitations
+The online comparison covers one matched arrival batch.
+Although request counts, tokens, wall time, citations, and
+claims are traced for both methods, additional topics and re-
+peated batches are needed before generalizing its efficiency
+and quality differences. The current implementation uses
+arXiv and a one-shot scheduled updater rather than a dis-
+tributed long-running service.
+Conclusion
+We presented DualTreeSurvey, a dual tree framework for
+deep and online literature surveys. Its locked initial path
+combines temporal high recall, a frozen paper and rela-
+tion snapshot, construction of ResearchTree, path-aware
+evidence roles, a persistent ArticleStructureTree, standard
+subsection writing, and leaf-grounded joint structural/raster
+figure planning. Figure artifacts are addressed by article-
+node and content hashes, which enables structural fallback,
+bounded image calls, and reuse across versions. Its online
+path adds scope and material-impact gates, updates SQLite,
+Delta FAISS, and ResearchTree independently of prose, and
+routes only to unique or reviewed existing article leaves.
+This separation prevents support from becoming broad in-
+validation and allows the system to abstain without grow-
+ing the article. In the controlled three-repeat replay, Full
+DualTreeSurvey changes 1/25 leaves, while Single Shared
+Tree, ResearchTree-only, and Flat Evidence + ArticleTree
+each change 25/25; all eight topology and mechanism vari-
+ants pass the deterministic Hard Audit. The two topic-level
+offline comparisons place Full DualTreeSurvey above the
+two matched baselines under their respective judge proto-
+cols. The matched online comparison confirms large gains
+in topic stability, structural preservation, resource use, and
+reference provenance over full regeneration on one arrival
+batch, with both outputs passing the reported citation and
+claim audits.
+
+Table 1: Text scores are mean±sample SD across three independent generations; every generation has three judge repeats.
+Method Text quality Hard Audit Claim sample Structure Rendered refs. Tokens (k) Wall time (min)
+Flat-RAG4.270±0.2403/3 – no research tree; 29.7 subsections 53.3 462.8 27.24
+MESS Graph4.349±0.2623/3 – 5 branches/60 papers; 28.3 subsections 51.3 451.5 27.01
+Full DualTreeSurvey4.460±0.0733/3 – 8 primary + 6 supporting; 8 cross-links 9.0 382.7 21.94
+Tokens include all traced text and image requests. Reference counts are not a coverage metric. Full contains 28.3 subsections on average and two image assets per survey; visual
+quality is evaluated separately.
+Table 2: NLP topic replication (E02). Scores are mean±
+sample SD across three independently generated articles.
+Method Text quality Hard Audit Warnings (R1/R2/R3)
+Flat-RAG3.810±0.8733/3 10 / 5 / 9
+MESS Graph4.238±0.4363/3 5 / 1 / 10
+Full DualTreeSurvey4.667±0.2183/3 5 / 1 / 3
+
+Table 3: Online main comparison on a matched arrival batch. API calls report logical calls / physical attempts.∗Tokens are
+provider-reported input-plus-output tokens summed over all physical attempts.
+Method Text quality Changed ratio Unchanged hash API calls Tokens ∗ Wall time Citation audit Claim audit
+Full regeneration 4.14 25/25 (100%) 0/25 (0%) 25 / 25 237,875 731.7 s 24/24 pass pass
+Guarded local4.43 1/25 (4%) 24/25 (96%) 1 / 2 10,731 147.9 s12/12 pass pass
+Table 4: Three-way online-gate pilot. “Entered/updated” gives papers admitted to the policy path and those treated as material
+updates; P/R/F1 is for meaningful updates (in-scope and material).
+Gate policy Entered / updated Off-scope accepted Unnecessary updates Missed updates Meaningful-update P/R/F1
+No Gate 18 / 18 7 10 00.444/1.000/0.615
+Scope Only 11 / 11 0 3 00.727/1.000/0.842
+Scope + Material 11 / 8 0 0 01.000/1.000/1.000
+
+References
+[Wang et al. 2024] Wang, Y.; et al. 2024. AutoSurvey:
+LargeLanguageModelsCanAutomaticallyWriteSur-
+veys. arXiv:2406.10252.
+[Huang 2020] Huang, H.-H. 2020. AutoSurvey: Automatic
+Survey Generation Based on a Research Draft. InPro-
+ceedings of the Twenty-Ninth International Joint Con-
+ference on Artificial Intelligence, Demos, 5255–5257.
+[Kasanishi et al. 2023] Kasanishi, T.; Isonuma, M.; Mori,
+J.; and Sakata, I. 2023. SciReviewGen: A Large-scale
+Dataset for Automatic Literature Review Generation.
+InFindings of the Association for Computational Lin-
+guistics: ACL 2023, 6695–6715.
+[Bao et al. 2025] Bao, T.; Nayeem, M. T.; Rafiei, D.; and
+Zhang, C. 2025. SurveyGen: Quality-Aware Scien-
+tific Survey Generation with Large Language Models.
+InProceedings of the 2025 Conference on Empirical
+MethodsinNaturalLanguageProcessing,2712–2736.
+[Chen et al. 2025] Chen, J.; Yang, Z.; Shen, Y.; Liu, J.;
+Belloum, A.; Grosso, P.; and Papagianni, C. 2025.
+SurveyGen-I: Consistent Scientific Survey Generation
+with Evolving Plans and Memory-Guided Writing. In
+Proceedingsofthe14thInternationalJointConference
+on Natural Language Processing and the 4th Confer-
+ence of the Asia-Pacific Chapter of the Association for
+Computational Linguistics, 3687–3714.
+[Yan et al. 2025] Yan,X.;Feng,S.;Yuan,J.;Xia,R.;Wang,
+B.; Bai, L.; and Zhang, B. 2025. SurveyForge: On the
+Outline Heuristics, Memory-Driven Generation, and
+Multi-Dimensional Evaluation for Automated Survey
+Writing.InProceedingsofthe63rdAnnualMeetingof
+theAssociationforComputationalLinguistics,12444–
+12465.
+[Liang et al. 2025] Liang, X.; Yang, J.; Wang, Y.; Tang, C.;
+Zheng, Z.; Song, S.; Lin, Z.; Yang, Y.; Niu, S.; Wang,
+H.; Tang, B.; Xiong, F.; Mao, K.; and Li, Z. 2025.
+SurveyX:AcademicSurveyAutomationviaLargeLan-
+guage Models. arXiv:2502.14776.
+[Zhang et al. 2025] Zhang, H.; Cui, H.; Wang, Y.; Tian,
+Y.; Guo, Q.; Wang, C.; Wu, J.; Song, C.; and Zhang,
+Y. 2025. Deep Literature Survey Automation with an
+Iterative Workflow. arXiv:2510.21900.
+[Nguyen et al. 2025] Nguyen, M.-A.; Nguyen, M.-D.; Lan,
+N.T.H.;Kieu,H.D.;Dong,N.T.;andLe,D.D.2025.
+SurveyG: A Multi-Agent LLM Framework with Hier-
+archicalCitationGraphforAutomatedSurveyGenera-
+tion. arXiv:2510.07733.
+[Liu et al. 2026] Liu, Y.; et al. 2026. MVSS: A Unified
+Framework for Multi-View Structured Survey Gener-
+ation. arXiv:2601.09504.
+[Pedinotti and Santus 2026] Pedinotti, P.; and Santus, E.
+2026. StructSurvey: Structured Agentic Retrieval for
+Automated Survey Paper Generation. InProceedings
+of the First Workshop on Structured Understanding,
+Retrieval, and Generation in the LLM Era, 162–181.
+[Mumcu et al. 2026] Mumcu, F.; Bekit, L.; Jones, M.
+J.; Cherian, A.; and Yilmaz, Y. 2026. Agen-
+tic AI-Empowered Dynamic Survey Framework.
+arXiv:2602.04071.
+[Sarthi et al. 2024] Sarthi, P.; Abdullah, S.; Tuli, A.; Khu-
+rana, S.; Khurana, D.; Puri, R.; Kumar, S.; and others.
+2024. RAPTOR: Recursive Abstractive Processing for
+Tree-Organized Retrieval. InInternational Conference
+on Learning Representations.
+[Edge et al. 2024] Edge, D.; Trinh, H.; Cheng, N.; Bradley,
+J.; Chao, A.; Mody, A.; Truitt, S.; Metropolitansky,
+D.; Ness, R. O.; and Larson, J. 2024. From Local to
+Global: A Graph RAG Approach to Query-Focused
+Summarization. arXiv:2404.16130.
+[Gutiérrez et al. 2024] Gutiérrez, B.J.; Shu, Y.; Gu, Y.; Ya-
+sunaga,M.;andSu,Y.2024.HippoRAG:Neurobiolog-
+icallyInspiredLong-TermMemoryforLargeLanguage
+Models.InAdvancesinNeuralInformationProcessing
+Systems 37.
+[Ding et al. 2021] Ding, J.; Xiang, T.; Ou, Z.; Zuo, W.;
+Zhao, R.; Lin, C.; Zheng, Y.; and Liu, B. 2021.
+Tell Me How to Survey: Literature Review Made
+Simple with Automatic Reading Path Generation.
+arXiv:2110.06354.
+[Lewis et al. 2020] Lewis, P.; Perez, E.; Piktus, A.; Petroni,
+F.; Karpukhin, V.; Goyal, N.; Küttler, H.; Lewis,
+M.; Yih, W.-t.; Rocktäschel, T.; Riedel, S.; and
+Kiela, D. 2020. Retrieval-Augmented Generation for
+Knowledge-Intensive NLP Tasks. InAdvances in Neu-
+ral Information Processing Systems 33, 9459–9474.
+[Karpukhin et al. 2020] Karpukhin, V.; Oguz, B.; Min, S.;
+Lewis,P.;Wu,L.;Edunov,S.;Chen,D.;andYih,W.-t.
+2020.DensePassageRetrievalforOpen-DomainQues-
+tionAnswering.InProceedingsofthe2020Conference
+on Empirical Methods in Natural Language Process-
+ing, 6769–6781.
+[Trivedi et al. 2023] Trivedi, H.; Balasubramanian, N.;
+Khot, T.; and Sabharwal, A. 2023. Interleav-
+ing Retrieval with Chain-of-Thought Reasoning for
+Knowledge-Intensive Multi-Step Questions. InPro-
+ceedingsofthe61stAnnualMeetingoftheAssociation
+for Computational Linguistics, 10014–10037.
+[Yao et al. 2023] Yao, S.; Zhao, J.; Yu, D.; Du, N.; Shafran,
+I.; Narasimhan, K.; and Cao, Y. 2023. ReAct: Syner-
+gizing Reasoning and Acting in Language Models. In
+InternationalConferenceonLearningRepresentations.
+[Asai et al. 2024] Asai, A.; Wu, Z.; Wang, Y.; Sil, A.; and
+Hajishirzi, H. 2024. Self-RAG: Learning to Retrieve,
+Generate, and Critique through Self-Reflection. InIn-
+ternational Conference on Learning Representations.
+[Xu et al. 2024] Xu, W.; et al. 2024. RECOMP: Improv-
+ingRetrieval-AugmentedLanguageModelswithCom-
+pression and Selective Augmentation. InInternational
+Conference on Learning Representations.
+[Gao et al. 2023] Gao, T.; Yen, H.; Yu, J.; and Chen, D.
+2023. Enabling Large Language Models to Generate
+
+Text with Citations. InProceedings of the 2023 Con-
+ference on Empirical Methods in Natural Language
+Processing, 6465–6488.
+[Johnson et al. 2019] Johnson, J.; Douze, M.; and Jégou,
+H. 2019. Billion-Scale Similarity Search with GPUs.
+IEEE Transactions on Big Data, 7(3): 535–547.
+[Cormack et al. 2009] Cormack,G.V.;Clarke,C.L.A.;and
+Buettcher, S. 2009. Reciprocal Rank Fusion Outper-
+forms Condorcet and Individual Rank Learning Meth-
+ods. InProceedings of the 32nd Annual International
+ACM SIGIR Conference, 758–759.
+[Dibia 2023] Dibia, V. 2023. LIDA: A Tool for Automatic
+Generation of Grammar-Agnostic Visualizations and
+Infographics Using Large Language Models. InPro-
+ceedingsofthe61stAnnualMeetingoftheAssociation
+forComputationalLinguistics,SystemDemonstrations,
+113–126.
+[Belouadi et al. 2024] Belouadi, J.; Lauscher, A.; and Eger,
+S.2024.AutomaTikZ:Text-GuidedSynthesisofScien-
+tific Vector Graphics with TikZ. InInternational Con-
+ference on Learning Representations.
+[Zala et al. 2024] Zala, A.; Lin, H.; Cho, J.; and Bansal,
+M.2024.DiagrammerGPT:GeneratingOpen-Domain,
+Open-Platform Diagrams via LLM Planning. InFirst
+Conference on Language Modeling.
+[Zhang et al. 2025] Zhang, L.; Eger, S.; Cheng, Y.; Zhai,
+W.; Belouadi, J.; Moafian, F.; and Zhao, Z. 2025.
+ScImage: HowGoodAreMultimodalLargeLanguage
+Models at Scientific Text-to-Image Generation? InIn-
+ternational Conference on Learning Representations.
+[Lin et al. 2026] Lin, Z.; Xie, Q.; Zhu, M.; Li, S.; Sun, Q.;
+Gu, E.; Ding, Y.; Sun, K.; Guo, F.; Lu, P.; Ning, Z.;
+Weng, Y.; and Zhang, Y. 2026. AutoFigure-Edit: Gen-
+erating Editable Scientific Illustrations via Reference-
+Guided Styling. InProceedings of the 64th Annual
+MeetingoftheAssociationforComputationalLinguis-
+tics, System Demonstrations, 57–67.
+[Sun et al. 2026] Sun, Y.; Zeng, Z.; Yang, Y.; Luo, C.;
+Wang, W.; Liu, Z.; and Schmidhuber, J. 2026. SciDia-
+gramEdit: Learning to Edit Scientific Diagrams from
+Paper Revisions. arXiv:2607.15272.
+[arXiv 2024] arXiv. 2024. arXiv API User’s Manual. Cor-
+nell University Library.

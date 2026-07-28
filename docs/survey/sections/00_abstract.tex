@@ -1,0 +1,25 @@
+\begin{abstract}
+Automated literature reviews are typically used to explain how a field develops while
+remaining maintainable as new papers appear. Existing systems based on flat
+evidence lists or graphs retrieve relevant evidence but do not clearly specify
+which article sections should be revised when new evidence arrives: the same
+paper may be reused across several contexts, causing one update to invalidate
+unrelated subsections. We present DualTreeSurvey, a
+framework with two coordinated trees for deep and online literature surveys.
+ResearchTree organizes temporally ordered relationships between limitations
+and subsequent responses, with explicit depth bounds, one primary parent per
+paper, and a bounded set of secondary relations. ArticleStructureTree
+preserves the structure of the generated article and defines stable revision
+boundaries for each subsection. Its separate
+evidence roles distinguish the paper that owns an online update from papers
+provided for writing and comparison, allowing full generation to use broad
+context while restricting online regeneration to affected leaves.
+GuardedUpdate combines scope and material impact gates with conservative
+routing and abstention on ambiguous cases; it can update research state
+without rewriting the article or growing its structure automatically.
+TreeIllustrator binds structural and raster figures to the same article nodes
+and content versions for auditable reuse. Across our current vision and
+language tasks, DualTreeSurvey achieves state of the art survey quality
+against flat and graph baselines and substantially reduces the work required
+for incremental updates.
+\end{abstract}

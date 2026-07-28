@@ -1,17 +1,28 @@
 \section{Limitations}
 
-The current implementation uses arXiv as its online source and a one-shot
-scheduled updater rather than a distributed long-running service.  The
-relation labels produced by the planner are auditable metadata, not human
-annotations.  The strict reference whitelist fixes observed fuzzy-reference
-failures, but fully paper-ID-bound generation tokens remain incomplete.  The
-current evidence budgets and scope thresholds are preliminary, and the guarded
-diagnostic covers only one topic and one frozen arrival snapshot.  Most
-importantly, the local writer failed a paper-specific claim/evidence boundary;
-automatic publication is therefore unsafe even when structure, references,
-and the aggregate text score pass.  Figure assets are preserved and the
-optional inspector can flag malformed words or symbols, but it does not prove
-semantic alignment; no working semantic vision judge was available in the
-reported run.  Dataset and metric coverage also remains the weakest text
-dimension.  Final claims require
-multi-topic, repeated, cross-model, claim-level, visual, and human evaluation.
+The reported offline comparison and ablations cover only one ViT topic.  Three
+independent generations expose variability but do not replace multi-topic
+evidence, human evaluation, or significance testing.  Only the
+limitation--response ablation has a direction consistent across all three
+paired repeats; the secondary-relation and ArticleTree differences are mixed.
+The proposed label-only evidence-role ablation is a prompt-level no-op and must
+be redesigned before it can support a causal claim about the role interface.
+
+Article quality remains limited even where the aggregate score is high.  Full
+uses only 8--9 final references for a broad ViT topic, subsections exceed their
+target length, and dataset/metric coverage remains the weakest score.  A strict
+reference whitelist verifies which papers may be cited, but it does not prove
+that every sentence is entailed.  Manual review finds unsupported numerical
+details and conflicting method descriptions.  Likewise, image assets are
+present and readable, but sampled figures contain unverified visual facts; no
+formal vision-based factual score is reported.
+
+The online evidence is a one-snapshot workflow diagnostic, not a matched Full
+Regeneration comparison.  Its request counts, tokens, and wall time were not
+traced, decision P/R/F1 cannot be computed without labeled ground truth, and no
+\texttt{CREATE\_CHILD} case was exercised.  Most importantly, the local writer
+failed a paper-specific claim/evidence boundary.  Automatic publication is
+therefore unsafe even when structure, reference provenance, unchanged hashes,
+and the aggregate text score pass.  The current implementation also uses arXiv
+and a one-shot scheduled updater rather than a distributed long-running
+service.

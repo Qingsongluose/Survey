@@ -1,0 +1,75 @@
+\section{Problem Formulation}
+
+Let $q$ denote a survey topic, $\Papers$ the available paper collection, $R$
+the retrieval structure, $S$ the article structure, and $A$ the generated
+article.  The offline system seeks a useful article under finite retrieval and
+generation budgets:
+\begin{align}
+\max_{R,S,A}\;
+\underbrace{\operatorname{Rel}(A,q)}_{\text{topic relevance}}
+&+ \lambda_d\underbrace{\operatorname{Depth}(A,R)}_{\text{evolutionary explanation}} \notag\\
+&+ \lambda_c\underbrace{\operatorname{Cov}(A,\mathcal{P})}_{\text{coverage}} \notag\\
+&- \lambda_r\underbrace{\operatorname{Red}(A)}_{\text{repetition}},\tag{1}
+\end{align}
+\[
+|R|\leq B_R,\qquad
+|E_s^{\mathrm{gen}}|\leq B_G,\qquad
+\sum_{s\in S}\operatorname{tokens}(E_s^{\mathrm{gen}})\leq B_C.
+\tag{2}
+\]
+The terms in Eq.~(1) are evaluation objectives rather than hidden training
+losses.  The implementation realizes them through semantic retrieval, a
+limitation prompt, relation filtering, path selection, and a fixed writer
+prompt.
+
+\subsection{Design Requirements}
+\label{sec:requirements}
+
+The framework is designed to satisfy six requirements that make the
+research problem testable.
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Evolutionary depth.}  A route should explain a sequence of
+      limitations and responses instead of only listing similar papers.
+\item \textbf{Relation preservation.}  Enforcing one primary parent must not
+      erase useful many-to-many evidence; residual relations should remain
+      auditable without changing the traversal structure.
+\item \textbf{Article stability.}  The generated outline must be a persistent
+      intermediate representation whose node IDs survive local rewriting.
+\item \textbf{Bounded maintenance.}  The number of online writing targets and
+      the writer context should depend on newly owned papers, not on every
+      supporting occurrence of those papers.
+\item \textbf{Topic fidelity.}  A locally plausible relation must not override
+      the global scope; uncertain papers and ambiguous routes should abstain.
+\item \textbf{Artifact validity.}  References and figures must remain bound to
+      evidence and article nodes, and a score must not replace claim review.
+\end{enumerate}
+These requirements separate the claims about retrieval structure from the
+claims about generation quality and from the claims about online cost.  The
+experimental protocol therefore measures them with different metrics rather
+than collapsing them into one score.
+
+For online arrivals $\Delta\Papers_t$, the system must update
+\[
+(R_t,S_t,A_t)\longrightarrow (R_{t+1},S_{t+1},A_{t+1})
+\tag{3}
+\]
+while preserving subsection identifiers and clean content outside the affected
+set.  The relevant update set is not the full evidence incidence set.  It is
+defined by the primary-owner map
+\[
+\pi:\Papers\rightarrow \{\text{subsection IDs}\}\cup\{\varnothing\},\qquad
+\left|\pi^{-1}(s)\right|\geq 0,
+\tag{4}
+\]
+where each paper has at most one owner and $\pi(p)=\varnothing$ denotes an
+abstained route.  Let $I_t$ be the included changed papers and let
+$U_t\subseteq I_t$ be those that pass the material-impact gate as
+\textsc{Update-Existing}.  The target leaves are
+\[
+\mathcal{T}_t=\{\pi(p)\;|\;p\in U_t,\;\pi(p)\neq\varnothing\}.
+\tag{5}
+\]
+Consequently, $|\mathcal{T}_t|\leq|U_t|\leq|I_t|\leq|\Delta\Papers_t|$, even
+when a paper is listed as supporting evidence in many subsections.  There is
+no automatic new-subsection term in the conservative online objective.
+

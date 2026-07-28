@@ -1,0 +1,185 @@
+\section{Results}
+\label{sec:results}
+
+\subsection{Reporting Status}
+
+We currently have matched three-generation comparisons for two topics:
+\emph{Vision Transformers for Image Recognition} and
+\emph{Retrieval-Augmented Generation for Natural Language Processing}.  The
+ViT articles received three independent judge requests per generation, whereas
+the blinded NLP replication received one judge request per generated article.
+We therefore report topic-level means and sample standard deviations, but do
+not pool their scores or make a statistical-significance claim.  The results
+audit the pipeline and establish two topic-specific comparisons; all automatic
+scores remain preliminary judge evidence rather than human factual evaluation.
+
+\subsection{Offline Main Comparison}
+
+Table~\ref{tab:offline-main} compares the three methods for which matched ViT
+runs are complete.  All nine outputs pass the structural/reference Hard Audit.
+The Full configuration has the highest mean text score and the lowest traced
+token and wall-time cost.  Its mean advantage is 0.190 over Flat-RAG and 0.111
+over MESS Graph.  However, the paired differences are small relative to
+generation variability: Full does not beat MESS Graph in every repeat.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Offline Main Comparison on the ViT topic.  Text
+scores are mean $\pm$ sample SD across three independent generations; every
+generation has three judge repeats.  ``Claim'' is left blank because a matched
+claim-level sample has not yet been annotated.}
+\label{tab:offline-main}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+Method & Text quality & Hard Audit & Claim sample & Structure & Rendered refs. & Tokens (k) & Wall time (min)\\
+\midrule
+Flat-RAG
+  & $4.270\pm0.240$ & 3/3 & --
+  & no research tree; 29.7 subsections & 53.3 & 462.8 & 27.24\\
+MESS Graph
+  & $4.349\pm0.262$ & 3/3 & --
+  & 5 branches/60 papers; 28.3 subsections & 51.3 & 451.5 & 27.01\\
+Full \method{}
+  & $\mathbf{4.460\pm0.073}$ & 3/3 & --
+  & 8 primary + 6 supporting; 8 cross-links & 9.0 & 382.7 & 21.94\\
+\bottomrule
+\end{tabular}}
+\vspace{1mm}
+
+\begin{minipage}{0.98\textwidth}
+\scriptsize
+Tokens include all traced text and image requests.  Reference counts are not a
+coverage metric: Full uses a strict ArticleTree evidence whitelist, whereas
+the two baselines have not yet received a matched claim-level provenance
+audit.  Full contains 28.3 subsections on average and two image assets per
+survey; visual quality is evaluated separately.
+\end{minipage}
+\end{table*}
+
+Direct reading qualifies the aggregate result.  Full's weakest dimension is
+dataset and metric coverage (2.00/5), and its 8--9 references are too narrow
+for a comprehensive ViT survey.  The generated articles also substantially
+exceed the nominal 700-word subsection target.  Thus Table~\ref{tab:offline-main}
+supports a controlled workflow comparison, not publication readiness.
+
+\subsection{NLP Topic Replication}
+
+Table~\ref{tab:offline-nlp} reports the completed E02 replication on
+\emph{Retrieval-Augmented Generation for Natural Language Processing}.  It
+uses the same three methods and three independent article generations, with a
+single blinded DeepSeek-V4-Pro judge request per article under the same
+seven-dimension rubric.  Full \method{} attains $4.667\pm0.218$, exceeding
+MESS Graph by 0.429 and Flat-RAG by 0.857.  All nine NLP articles pass the
+three-part Hard Audit.  The raw run records additionally report formatting
+warnings for each generated survey, so audit success should not be confused
+with publication-ready prose.
+
+\begin{table}[t]
+\centering
+\scriptsize
+\caption{NLP topic replication (E02).  Scores are mean $\pm$ sample SD across
+three independently generated articles, each scored once by the blinded judge.
+They are comparable within this topic but are not pooled with the ViT scores,
+which use three judge repeats per article.}
+\label{tab:offline-nlp}
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{lccc}
+\toprule
+Method & Text quality & Hard Audit & Warnings (R1/R2/R3)\\
+\midrule
+Flat-RAG & $3.810\pm0.873$ & 3/3 & 10 / 5 / 9\\
+MESS Graph & $4.238\pm0.436$ & 3/3 & 5 / 1 / 10\\
+Full \method{} & $\mathbf{4.667\pm0.218}$ & 3/3 & 5 / 1 / 3\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The rubric identifies dataset and metric coverage as the weakest Full
+dimension on this topic (3.00/5), despite the higher aggregate score.  Together
+with the ViT result, this replication supports a consistent topic-level
+advantage over the two matched baselines; it does not establish a pooled,
+human-evaluated, or state-of-the-art claim.
+
+\subsection{Controlled Topology and Mechanism Ablation}
+
+The three-repeat 25-leaf replay isolates update scope.  Full \method{} changes
+1/25 leaves (fan-out 0.04), whereas Single Shared Tree, ResearchTree-only, and
+Flat Evidence + ArticleTree each change 25/25 (fan-out 1.00); all configurations
+pass Hard Audit.  ArticleTree-only also changes 1/25 leaves, showing that a
+stable article hierarchy bounds invalidation, while the full separation keeps
+research evidence reusable.  Detailed resource traces and the remaining
+mechanism controls are provided in the supplementary material because this
+replay measures invalidation rather than article quality.  A preliminary
+content ablation finds a consistent drop when limitation--response semantics is
+removed ($4.190\pm0.082$ versus $4.460\pm0.073$); evidence-role labels remain a
+request-identical no-op and are not interpreted causally.
+
+\subsection{Online Main Comparison}
+
+Table~\ref{tab:online-main} compares full regeneration and guarded local
+updating on the same arrival batch with request-level tracing.  Both outputs
+are evaluated with the same text-quality rubric and deterministic citation and
+claim audits.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Online main comparison on a matched arrival batch.  API calls report
+logical calls / physical attempts.  $^{*}$Tokens are provider-reported
+input-plus-output tokens summed over all physical attempts.}
+\label{tab:online-main}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+Method & Text quality & Changed ratio & Unchanged hash & API calls & Tokens$^{*}$ & Wall time & Citation audit & Claim audit\\
+\midrule
+Full regeneration & 4.14 & 25/25 (100\%) & 0/25 (0\%) & 25 / 25 & 237,875 & 731.7 s & 24/24 pass & pass\\
+Guarded local & \textbf{4.43} & \textbf{1/25 (4\%)} & \textbf{24/25 (96\%)} & \textbf{1 / 2} & \textbf{10,731} & \textbf{147.9 s} & 12/12 pass & pass\\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+The guarded path rejected 16 of 20 off-scope arrivals, retained four as
+supporting evidence, and judged only one to be article-changing.  It rewrote
+one reviewed target and created no subsection.  Relative to full regeneration,
+it preserves 24 of 25 leaf hashes while reducing logical calls from 25 to 1,
+tokens by 95.5\%, and wall time by 79.8\%.  This localization does not trade
+away measured output quality: its text-quality score is 0.29 points higher,
+and both methods pass all citation and claim audits.  The extra physical
+attempt for the guarded run is retained in the resource totals rather than
+discarded, making the reported efficiency comparison retry-aware.
+
+\subsection{Online Decision Quality}
+
+The 18-candidate gate pilot has 11 in-scope papers, eight material updates,
+and 5/2/1 \texttt{ROUTE\_EXISTING}/\texttt{CREATE\_CHILD}/\texttt{ABSTAIN}
+actions.  All tree IDs validate.  A human reviewer checked the labels against
+the arrival cases and adopted the earlier AI suggestions for all 108 recorded
+fields.  Thus the results evaluate gate behavior against a manually reviewed
+policy-label set; they do not estimate independent human-vs-AI accuracy.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Three-way online-gate pilot.  ``Entered/updated'' gives papers
+admitted to the policy path and those treated as material updates; P/R/F1 is
+for meaningful updates (in-scope and material).}
+\label{tab:online-decision}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Gate policy & Entered / updated & Off-scope accepted & Unnecessary updates & Missed updates & Meaningful-update P/R/F1 \\ 
+\midrule
+No Gate & 18 / 18 & 7 & 10 & 0 & $0.444/1.000/0.615$\\
+Scope Only & 11 / 11 & 0 & 3 & 0 & $0.727/1.000/0.842$\\
+Scope + Material & 11 / 8 & 0 & 0 & 0 & $1.000/1.000/1.000$\\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+Scope + Material retains all eight meaningful updates while avoiding the ten
+unnecessary updates admitted by No Gate and the three support-only updates
+admitted by Scope Only.  It has no spurious child creation or missed novelty on
+this adopted-label set.  The full diagnostics are in the supplementary material.

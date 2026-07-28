@@ -1,0 +1,83 @@
+\section{Artifact Diagnostics and Cases}
+\label{sec:diagnostics}
+
+This appendix separates reproducibility evidence from method comparisons.
+Table~\ref{tab:artifact-status} lists the artifacts that can already be
+verified directly and the conclusions that remain outside their scope.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\caption{Appendix diagnostics available in the current artifact bundle.}
+\label{tab:artifact-status}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{0.25\columnwidth}p{0.68\columnwidth}}
+\toprule
+Diagnostic & Available observation and reporting boundary\\
+\midrule
+Temporal retrieval
+  & 600 candidates, 12 temporal anchors, and a frozen pool of 81 papers and 31 relation records.  Available for the locked ViT workflow only; cross-topic quality is not established.\\
+E02 artifact repair
+  & Full Hard Audit changed from 0/3 to 3/3 and reference provenance is 27/27.  Repair was deterministic and regenerated neither text nor images; the superseded score is not reported.\\
+Evidence-role ablation
+  & Prompt identity was detected before execution; three planned repeats made 0 API calls.  This is a no-op diagnosis, not evidence that roles have no value.\\
+No-op replay
+  & No ResearchTree, ArticleTree, or article revision changed.  This establishes idempotency for one frozen batch only.\\
+High-risk cases
+  & Manual review found unsupported numerical details, one conflicting description, and unverified visual facts.  Provenance does not imply sentence-level entailment or visual factuality.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Same-Snapshot Online Diagnostic}
+
+Table~\ref{tab:guarded-diagnostic} replays the previous unfiltered path and the
+guarded path on the same frozen 20-paper arrival snapshot.  It diagnoses the
+observed topic-drift and structural-growth failures; it is not the matched
+Full Regeneration versus Guarded Local experiment in
+Table~\ref{tab:online-main}.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\caption{Same-snapshot online workflow diagnostic.}
+\label{tab:guarded-diagnostic}
+\begin{tabular}{lrr}
+\toprule
+Measure & Unfiltered & Guarded\\
+\midrule
+Included in retrieval state & 20/20 & 4/20\\
+Rejected as out of scope & 0 & 16\\
+ResearchTree supporting additions & 20 & 4\\
+New article subsections & 17 & 0\\
+Existing subsections rewritten & 3 & 1\\
+Off-scope material intrusions & 16 & 0\\
+Final sections/subsections & 6/42 & 6/25\\
+Evidence-owned references & 12/50 & 11/11\\
+Fixed text score & 3.86 & 4.43\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The guarded draft preserves the original topic and avoids retrieval, Web
+search, medical, agricultural, video, and remote-sensing branches.  Its
+automatic router abstains on a 0.006 top-two margin; a reviewed mapping routes
+the material paper to the existing hardware--algorithm co-design subsection.
+No figure is regenerated because the changed leaf has no figure dependency.
+
+\subsection{Claim and Visual Cases}
+
+The strict serializer prevents non-prose strings such as diagram labels from
+being normalized into references, and every rendered Full/A-group reference
+belongs to the corresponding evidence whitelist.  Manual review still finds
+exact GPU-hour and accuracy statements that are not supported by the frozen
+abstract evidence, as well as conflicting descriptions of a distillation
+token.  The guarded online writer also crosses a paper-specific evidence
+boundary after reviewed revisions.  These cases motivate a sentence-level
+entailment gate before article-version promotion.
+
+Six of eighteen A-group images were manually spot-checked.  They are readable
+and topically related, but one image introduces unsupported model names and
+GPU-hour values, and another uses an ambiguous dashed relation.  Because no
+vision-capable factual judge was enabled, the paper reports asset existence
+and the manual cases only; it does not report a formal visual score.

@@ -1,0 +1,49 @@
+\section{Evaluation Completeness and Remaining Runs}
+\label{sec:missing}
+
+The tables in Section~\ref{sec:results} deliberately expose incomplete cells.
+The following runs and annotations are required before the corresponding rows
+can be presented as final results.
+
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Offline main comparison.}  The ViT and NLP topic comparisons now
+      provide two topic-level matched results.  Rescore the NLP articles with
+      the same three judge repeats used for ViT before attempting a pooled
+      score, or retain the two topic-level tables.  Add at least one further
+      frozen topic, full request traces, and a matched claim sample before
+      treating the comparison as broad multi-domain evidence.
+\item \textbf{Offline mechanism ablation.}  The locked-topic topology and
+      mechanism suite now contains three repeats of Full, Single Shared Tree,
+      ResearchTree-only, ArticleTree-only, Flat Evidence + ArticleTree, No Path
+      Routing, No Limitation--Response, and No Secondary Relations.  Repeat the
+      suite on the second A-group topic and add matched text-quality and claim
+      evaluation for every row.  Redesign Collapsed Evidence Roles so that Full
+      explicitly consumes role-specific labels, instructions, or contexts and
+      the ablation removes only that signal; the current label-only design is
+      request-identical and cannot yield a valid effect estimate.
+\item \textbf{Online main comparison.}  The first matched Full Regeneration
+      versus Guarded Local arrival batch is complete.  Repeat it on additional
+      frozen arrival batches and topics with logical API calls, input/output
+      tokens, wall time, changed-leaf ratio, unchanged hashes, citations, claim
+      entailment, and figure reuse retained for both methods.
+\item \textbf{Online decision quality.}  The 18-row, six-case pilot now
+      covers five \texttt{ROUTE\_EXISTING}, two \texttt{CREATE\_CHILD}, and one
+      \texttt{ABSTAIN} labels, and its reviewed labels exactly match the prior
+      AI suggestions.  It therefore supports a policy simulation, but not an
+      independent accuracy claim.  Add \texttt{reviewed\_at} provenance and a
+      second independent reviewer/adjudication; preserve a prediction batch
+      generated before review; and expand every update action to at least three
+      independently reviewed cases.  Then rerun and retain paper-level outputs
+      for No Gate, Scope Only, and Scope + Material on the same frozen arrivals
+      to estimate policy precision, recall, and F1; route/parent accuracy;
+      spurious growth; missed novelty; and affected-leaf precision/recall.
+\item \textbf{Claim, coverage, and visual evaluation.}  Evaluate changed and
+      sampled offline claims against paper-specific evidence packets.  Add a
+      structured dataset/metric coverage table, and evaluate generated figures
+      with a vision-capable factual judge and human readers.  Keep visual scores
+      separate from the text-only DeepSurvey score.
+\item \textbf{Reliability and reporting.}  Add a second judge or human pairwise
+      evaluation, report model/request identifiers and costs, and test whether
+      conclusions persist across topics and writer models.  No statistical
+      significance claim should precede these runs.
+\end{enumerate}
